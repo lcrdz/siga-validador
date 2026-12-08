@@ -264,7 +264,9 @@ describe('fiscal council report', () => {
     qa('.results li [data-action="send"]')[0].click();
     const written = new URL(openUrl.mock.calls[0][0]).searchParams.get('text');
     expect(written.startsWith('A paz de Deus!')).toBe(true);
-    expect(written).toContain('o relatório de verificações da VILA CÍSPER referente à competência 11/2026');
+    expect(written).toContain(
+      'o relatório de verificações da casa de oração: VILA CÍSPER referente à competência 11/2026',
+    );
   });
 
   it('saves the message the user edits', async () => {

@@ -35,7 +35,9 @@ describe('whatsapp rules', () => {
     expect(renderMessage('', values)).toBe(renderMessage(DEFAULT_MESSAGE, values));
     const standard = renderMessage(DEFAULT_MESSAGE, values);
     expect(standard.startsWith('A paz de Deus!\n\nEncaminho')).toBe(true);
-    expect(standard).toContain('relatório de verificações da VILA CÍSPER referente à competência 10/2026');
+    expect(standard).toContain(
+      'relatório de verificações da casa de oração: VILA CÍSPER referente à competência 10/2026',
+    );
     expect(standard.endsWith('Desde já, agradeço pela atenção e colaboração.')).toBe(true);
   });
 

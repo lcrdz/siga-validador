@@ -13,9 +13,10 @@ import { DEFAULT_MESSAGE } from '../../domain/whatsapp.js';
 /** @returns {ReportPreferences} */
 const empty = () => ({ establishments: [], phones: {}, message: DEFAULT_MESSAGE });
 
-/** Standard message of version 0.3.0 (first WhatsApp draft): reads as the current standard. */
+/** Earlier standard messages: if one was stored, it reads as the current standard. */
 const PREVIOUS_DEFAULTS = new Set([
   'Olá! Segue o relatório da verificação do Conselho Fiscal da casa de oração {casa}, competência {competencia}.',
+  DEFAULT_MESSAGE.replace('verificações da casa de oração: {casa}', 'verificações da {casa}'),
 ]);
 
 /** Only a message the user wrote is stored; the standard one follows the extension. @param {string} [message] */

@@ -3,7 +3,7 @@
 
 export const DEFAULT_MESSAGE = `A paz de Deus!
 
-Encaminho, para conhecimento, o relatório de verificações da {casa} referente à competência {competencia}, elaborado pelo Conselho Fiscal.
+Encaminho, para conhecimento, o relatório de verificações da casa de oração: {casa} referente à competência {competencia}, elaborado pelo Conselho Fiscal.
 
 Peço, por gentileza, que verifique os apontamentos constantes no relatório e dê ciência do seu conteúdo ao respectivo Diácono da Casa de Oração.
 
