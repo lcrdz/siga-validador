@@ -7,6 +7,8 @@ export const MESSAGE = Object.freeze({
   FETCH: 'fetch',
   /** background → content: open the panel (extension icon click). */
   OPEN_PANEL: 'openPanel',
+  /** content → background: save a file in the Downloads folder. */
+  DOWNLOAD: 'download',
 });
 
 /** @typedef {'text' | 'base64'} FetchFormat */
@@ -39,6 +41,33 @@ export function fetchRequest(url, format = 'text', headers = {}) {
  */
 export function isFetchRequest(msg) {
   return /** @type {any} */ (msg)?.type === MESSAGE.FETCH && typeof (/** @type {any} */ (msg).url) === 'string';
+}
+
+/**
+ * @typedef {Object} DownloadRequest
+ * @property {'download'} type
+ * @property {string} filename  relative to the Downloads folder ("Folder/file.pdf")
+ * @property {string} mime
+ * @property {string} base64
+ */
+
+/**
+ * @param {string} filename
+ * @param {string} base64
+ * @param {string} [mime]
+ * @returns {DownloadRequest}
+ */
+export function downloadRequest(filename, base64, mime = 'application/pdf') {
+  return { type: MESSAGE.DOWNLOAD, filename, mime, base64 };
+}
+
+/**
+ * @param {unknown} msg
+ * @returns {msg is DownloadRequest}
+ */
+export function isDownloadRequest(msg) {
+  const m = /** @type {any} */ (msg);
+  return m?.type === MESSAGE.DOWNLOAD && typeof m.filename === 'string' && typeof m.base64 === 'string';
 }
 
 /** @param {string} payload @returns {FetchResponse} */

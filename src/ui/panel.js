@@ -1,11 +1,10 @@
-// Side panel (in Shadow DOM, so it does not clash with SIGA's CSS):
-// rendering and events. State and transitions live in state.js.
+// Expense validator side panel (in the launcher's Shadow DOM, so it does not
+// clash with SIGA's CSS): rendering and events. State and transitions live in state.js.
 import { formatCnpj } from '../domain/formats.js';
 import { DEFAULT_CONFIG, CRITERIA } from '../domain/rules.js';
 import { STATUS_LABEL } from '../domain/result.js';
 import { buildCsv, csvFileName } from '../domain/csv.js';
 import { esc } from '../infra/text.js';
-import { STYLES } from './styles.js';
 import { ICONS } from './icons.js';
 import * as stateFns from './state.js';
 import { injectGridStyle, markGrid, observeGrid } from './siga-grid.js';
@@ -19,9 +18,7 @@ const CHIPS = [
 
 function markup() {
   return `
-    <style>${STYLES}</style>
-    <div class="root">
-      <button class="fab" type="button">${ICONS.check}<span>Validar despesas</span></button>
+    <div class="validator">
       <aside class="panel" hidden aria-label="Validador de despesas">
         <header>
           <h1>Validador de despesas</h1>
@@ -98,23 +95,32 @@ export function createPanel(doc = document) {
   let root, el;
   /** OK entries with the criteria expanded (survives re-renders). */
   const expandedRows = new Set();
-  let onValidate, onRevalidateErrors, onSaveConfig, readWorkMonth;
+  let onValidate, onRevalidateErrors, onSaveConfig, readWorkMonth, onToggle;
 
-  function mount({ validate, revalidateErrors, saveConfig, workMonth = () => '' }) {
+  /**
+   * @param {Object} deps
+   * @param {Element} deps.container  where to mount (launcher's Shadow DOM)
+   * @param {(open: boolean) => void} [deps.onToggle]  panel opened/closed
+   */
+  function mount({
+    container,
+    validate,
+    revalidateErrors,
+    saveConfig,
+    workMonth = () => '',
+    onToggle: toggled = () => {},
+  }) {
     onValidate = validate;
     onRevalidateErrors = revalidateErrors;
     onSaveConfig = saveConfig;
     readWorkMonth = workMonth;
+    onToggle = toggled;
 
-    const host = doc.createElement('div');
-    host.id = 'siga-validador';
-    root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = markup();
-    doc.documentElement.appendChild(host);
+    container.insertAdjacentHTML('beforeend', markup());
+    root = container.lastElementChild;
 
     const q = (s) => root.querySelector(s);
     el = {
-      fab: q('.fab'),
       panel: q('.panel'),
       sub: q('.sub'),
       close: q('.x'),
@@ -138,7 +144,6 @@ export function createPanel(doc = document) {
       viewerClose: q('.viewer button'),
     };
 
-    el.fab.addEventListener('click', open);
     el.close.addEventListener('click', close);
     el.validate.addEventListener('click', () => onValidate());
     el.revalidate.addEventListener('click', () => onRevalidateErrors());
@@ -178,12 +183,12 @@ export function createPanel(doc = document) {
     state.month = readWorkMonth();
     el.sub.textContent = state.month ? `Mês de trabalho ${state.month}` : 'Despesas carregadas nesta tela';
     el.panel.hidden = false;
-    el.fab.hidden = true;
+    onToggle(true);
   }
 
   function close() {
     el.panel.hidden = true;
-    el.fab.hidden = false;
+    onToggle(false);
   }
 
   function setConfig(cfg) {
@@ -371,6 +376,8 @@ export function createPanel(doc = document) {
   return {
     mount,
     open,
+    close,
+    isOpen: () => !el.panel.hidden,
     setConfig,
     readConfig,
     start,

@@ -24,6 +24,25 @@ Também avisa quando o CNPJ do emitente da nota é diferente do fornecedor cadas
 
 Tudo é somente leitura: a extensão não altera nenhum lançamento. Ela usa a sessão do SIGA já aberta no navegador e não envia dados para nenhum outro lugar além do próprio SIGA, do armazenamento de anexos do SIGA (Azure Blob) e da SEFAZ-SP.
 
+## Botão do SIGA
+
+Em qualquer tela do SIGA aparece o botão **Ferramentas** no canto inferior direito, sem precisar recarregar a página depois de instalar ou atualizar a extensão (o service worker coloca os scripts nas abas do SIGA já abertas). Ao clicar, as ações aparecem empilhadas acima dele:
+
+- **Validar despesas**: abre o painel do validador. Fora de **Tesouraria › Despesa › Consulta**, vai para essa tela e abre o painel lá.
+- **Relatório do Conselho Fiscal**: abre o painel do relatório.
+
+O ícone da extensão na barra do Chrome faz o mesmo: abre o validador na tela de despesas e o menu nas outras telas.
+
+## Relatório do Conselho Fiscal
+
+Baixa de uma vez o PDF da **Verificação › Verificação Conselho Fiscal › Visualizar › Imprimir › PDF** de cada casa de oração escolhida.
+
+1. Escolha a **competência** (o padrão é o mês anterior). A verificação de uma competência é feita no mês seguinte: a de 10/2026 é a de novembro.
+2. Marque as **casas de oração** (busca por nome ou código). A escolha fica salva; por padrão vêm Vila Císper, Jardim Verônia, Jardim Keralux e Vila Sílvia.
+3. Clique em **Baixar relatórios**. Os PDFs vão para `Downloads/Conselho Fiscal MM-AAAA/`, um por casa (`VILA CÍSPER.pdf`...). Rodar de novo substitui os arquivos.
+
+Como funciona: a tela de verificação do SIGA é um app separado (`siga-front`) que conversa com `siga-api.congregacao.org.br` usando o token que o próprio SIGA guarda no `localStorage` (`ccbsiga-token-api`). A extensão usa o mesmo token para listar competências (`listar-competencias`), casas (`lista-estabelecimentos`) e verificações (`dados-tabela`, `selecionar/{código}`), e baixa o PDF de `ver/VER00207.aspx` com a sessão aberta. Somente leitura. Se o Chrome estiver configurado para perguntar onde salvar cada arquivo, ele vai perguntar uma vez por PDF.
+
 ## Setup para desenvolvimento
 
 O código fica em `src/`, em ES modules. O `npm run build` empacota (esbuild) os três pontos de entrada em scripts únicos e monta a extensão em `dist/`, que é a pasta carregada no Chrome. Fora o `jsqr` (embutido no bundle), as dependências do `package.json` são de desenvolvimento.

@@ -111,6 +111,7 @@ describe('extension bundles', () => {
     });
     await vi.waitFor(() => expect(root.querySelector('.cnpj').value).toBe('61.526.398/0001-99'));
     root.querySelector('.fab').click();
+    root.querySelector('.fab-action[data-action="validate"]').click();
     root.querySelector('.validate').click();
     await vi.waitFor(() => expect(root.querySelector('.validate').textContent).toBe('Validar novamente'));
 

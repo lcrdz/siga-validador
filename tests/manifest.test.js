@@ -42,9 +42,10 @@ describe('manifest.json', () => {
   });
 
   it('only requests access to the required domains', () => {
-    expect(manifest.permissions).toEqual(['storage']);
+    expect(manifest.permissions).toEqual(['storage', 'downloads', 'scripting']);
     expect(manifest.host_permissions).toEqual([
       'https://siga.congregacao.org.br/*',
+      'https://siga-api.congregacao.org.br/*',
       'https://*.blob.core.windows.net/*',
       'https://www.nfce.fazenda.sp.gov.br/*',
     ]);

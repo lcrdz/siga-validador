@@ -1,23 +1,38 @@
-// Tests the panel (ui/) and the content/init.js flow in the DOM, with SIGA and validation mocked.
+// Tests the validator panel (ui/), the launcher and the content/init.js flow in the DOM,
+// with SIGA and validation mocked.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mocked SIGA, validation and settings (methods are swapped in each test).
 const Siga = {};
 const Validation = {};
 
-// Mounts the panel like src/entries/content.js does, with mocked dependencies.
-async function importContent() {
+// Mounts the UI like src/entries/content.js does, with mocked dependencies.
+async function importContent({ navigate = vi.fn() } = {}) {
   vi.resetModules();
+  const { createLauncher } = await import('../../src/ui/launcher.js');
   const { createPanel } = await import('../../src/ui/panel.js');
-  const { initPanel } = await import('../../src/content/init.js');
-  await initPanel({
-    ui: createPanel(),
-    siga: { getEntries: () => Siga.getEntries() },
-    validate: (l, cfg) => Validation.validate(l, cfg),
-    config: { load: () => Validation.loadConfig(), save: (cfg) => Validation.saveConfig(cfg) },
-    workMonth: () => Siga.workMonth(),
+  const { createReportPanel } = await import('../../src/ui/report-panel.js');
+  const { initContent } = await import('../../src/content/init.js');
+  await initContent({
+    launcher: createLauncher(),
+    validator: {
+      ui: createPanel(),
+      siga: { getEntries: () => Siga.getEntries() },
+      validate: (l, cfg) => Validation.validate(l, cfg),
+      config: { load: () => Validation.loadConfig(), save: (cfg) => Validation.saveConfig(cfg) },
+      workMonth: () => Siga.workMonth(),
+    },
+    report: {
+      ui: createReportPanel(),
+      api: { listCompetences: async () => [], listEstablishments: async () => [] },
+      selection: { load: async () => [], save: async () => {} },
+      save: async () => {},
+    },
+    navigate,
   });
 }
+
+const OPEN_VALIDATOR_KEY = 'siga-validador:open-validator';
 import { fakeChrome } from '../helpers/fakes.js';
 
 const CRITERIA = [
@@ -73,6 +88,11 @@ const rows = () =>
     supplier: text(tr.querySelector('td.supplier span')),
     docNumber: text(tr.querySelector('td.supplier small')),
   }));
+// Launcher → "Validar despesas".
+function openValidator() {
+  q('.fab').click();
+  q('.fab-action[data-action="validate"]').click();
+}
 const chips = () =>
   Object.fromEntries(qa('.chip').map((c) => [c.dataset.filter, Number(c.querySelector('b').textContent)]));
 
@@ -106,6 +126,7 @@ beforeEach(() => {
 
 afterEach(() => {
   history.replaceState({}, '', '/TES/TES00801.aspx');
+  sessionStorage.clear();
 });
 
 describe('mounting', () => {
@@ -118,11 +139,42 @@ describe('mounting', () => {
     expect(q('.method').value).toBe('Pix');
   });
 
-  it('only activates on the expenses query page (TES00801)', async () => {
-    history.replaceState({}, '', '/TES/TES00804.aspx');
-    await importContent();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(document.getElementById('siga-validador')).toBeNull();
+  it('shows the launcher on any SIGA page and takes "Validar despesas" to the expenses page', async () => {
+    history.replaceState({}, '', '/SIS/SIS99908.aspx');
+    const navigate = vi.fn();
+    await importContent({ navigate });
+    await vi.waitFor(() => expect(root()).not.toBeNull());
+    expect(q('.validator')).toBeNull(); // the validator only mounts on TES00801
+    openValidator();
+    expect(navigate).toHaveBeenCalledWith('https://siga.congregacao.org.br/TES/TES00801.aspx?f_inicio=S');
+    expect(sessionStorage.getItem(OPEN_VALIDATOR_KEY)).toBe('1');
+  });
+
+  it('opens the validator when it arrives from the action on another page', async () => {
+    sessionStorage.setItem(OPEN_VALIDATOR_KEY, '1');
+    await mount([]);
+    expect(q('.panel').hidden).toBe(false);
+    expect(sessionStorage.getItem(OPEN_VALIDATOR_KEY)).toBeNull();
+  });
+
+  it('stacks the actions above the button and closes the menu on Escape', async () => {
+    await mount([]);
+    expect(q('.menu').hidden).toBe(true);
+    q('.fab').click();
+    expect(q('.fab').getAttribute('aria-expanded')).toBe('true');
+    expect(qa('.fab-action').map((b) => b.textContent.trim())).toEqual([
+      'Relatório do Conselho Fiscal',
+      'Validar despesas',
+    ]);
+    q('.launcher').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(q('.menu').hidden).toBe(true);
+  });
+
+  it('closes the menu when clicking outside it', async () => {
+    await mount([]);
+    q('.fab').click();
+    document.body.click();
+    expect(q('.menu').hidden).toBe(true);
   });
 
   it('does not mount twice', async () => {
@@ -132,14 +184,15 @@ describe('mounting', () => {
     expect(document.querySelectorAll('#siga-validador')).toHaveLength(1);
   });
 
-  it('opens the panel from the button and shows the work month', async () => {
+  it('opens the panel from the launcher and shows the work month', async () => {
     await mount([]);
-    q('.fab').click();
+    openValidator();
     expect(q('.panel').hidden).toBe(false);
-    expect(q('.fab').hidden).toBe(true);
+    expect(q('.launcher').hidden).toBe(true);
     expect(q('.sub').textContent).toBe('Mês de trabalho 09/2026');
     q('.x').click();
     expect(q('.panel').hidden).toBe(true);
+    expect(q('.launcher').hidden).toBe(false);
   });
 
   it('opens the panel when the extension icon is clicked', async () => {
@@ -454,7 +507,7 @@ describe('CSV export', () => {
       },
     });
     await mount([entry(1), entry(2)]);
-    q('.fab').click(); // the work month is read when the panel opens
+    openValidator(); // the work month is read when the panel opens
     await validateAll();
 
     let blob;

@@ -8,6 +8,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- **Relatório do Conselho Fiscal**: painel que baixa em lote o PDF da verificação do Conselho Fiscal das casas de oração escolhidas, para a competência escolhida, em `Downloads/Conselho Fiscal MM-AAAA/`. Lembra as casas marcadas (padrão: Vila Císper, Jardim Verônia, Jardim Keralux e Vila Sílvia) e mostra o andamento de cada uma.
+- Botão **Ferramentas** em todas as telas do SIGA, com as ações "Validar despesas" e "Relatório do Conselho Fiscal" empilhadas acima dele. "Validar despesas" fora da tela de despesas leva até ela e abre o painel.
+- Ao instalar ou atualizar, a extensão entra nas abas do SIGA já abertas: não é mais preciso recarregar a página.
+- Permissões `downloads` (salvar na subpasta de Downloads) e `scripting` (entrar nas abas abertas) e acesso a `siga-api.congregacao.org.br`.
 - Suíte de testes automatizados (Vitest + jsdom) com 140 testes cobrindo todos os scripts de `src/`, sem alterar o código da extensão: leitura do SIGA, download dos anexos, extração do QR Code, parser e cache da SEFAZ, regras de validação, fila e bloqueio no service worker, painel (incluindo "Revalidar só os erros" e exportação CSV) e consistência do `manifest.json`.
 - `package.json` com os scripts `test`, `test:watch`, `test:coverage`, `check` e `package`.
 - Repositório git.
