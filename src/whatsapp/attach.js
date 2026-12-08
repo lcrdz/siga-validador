@@ -83,20 +83,45 @@ export function dropFile(target, file) {
   }
 }
 
+const squash = (/** @type {string | null | undefined} */ t) => (t || '').replace(/\s+/g, ' ').trim();
+
 /**
- * Types text into an editable field, the way the keyboard would.
+ * Types text into an editable field, once. WhatsApp's editor updates the
+ * screen a moment after the input, so each way of typing gets time to show
+ * up before trying the next one, and none is tried once the field has text
+ * (trying again in a hurry is what repeated the message).
  * @param {Document} doc
  * @param {HTMLElement} el
  * @param {string} text
+ * @param {{ settleMs?: number }} [options]
+ * @returns {Promise<boolean>} true if the text is in the field
  */
-export function typeText(doc, el, text) {
-  el.focus();
-  const inserted = typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text);
-  if (!inserted || !(el.textContent || '').includes(text.slice(0, 12))) {
-    el.dispatchEvent(
-      new InputEvent('beforeinput', { inputType: 'insertText', data: text, bubbles: true, cancelable: true }),
-    );
+export async function typeText(doc, el, text, { settleMs = 600 } = {}) {
+  const has = () => squash(el.textContent).includes(squash(text).slice(0, 24));
+  if (has()) return true; // already there (e.g. WhatsApp kept what was typed)
+
+  const attempts = [
+    () => typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text),
+    () =>
+      el.dispatchEvent(
+        new InputEvent('beforeinput', { inputType: 'insertText', data: text, bubbles: true, cancelable: true }),
+      ),
+    () => {
+      const data = new DataTransfer();
+      data.setData('text/plain', text);
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    },
+  ];
+  for (const attempt of attempts) {
+    el.focus();
+    try {
+      attempt();
+    } catch {
+      continue;
+    }
+    if (await waitFor(() => squash(el.textContent), { timeout: settleMs, interval: 50 })) return has();
   }
+  return false;
 }
 
 /**
@@ -108,10 +133,10 @@ export function typeText(doc, el, text) {
 /**
  * @param {Document} doc
  * @param {{ file: File, caption: string }} report
- * @param {{ chatTimeoutMs: number, previewTimeoutMs: number }} timeouts
+ * @param {{ chatTimeoutMs: number, previewTimeoutMs: number, typingSettleMs?: number }} timeouts
  * @returns {Promise<PrepareResult>}
  */
-export async function prepareChat(doc, { file, caption }, { chatTimeoutMs, previewTimeoutMs }) {
+export async function prepareChat(doc, { file, caption }, { chatTimeoutMs, previewTimeoutMs, typingSettleMs }) {
   const opened = await waitFor(() => composer(doc) || invalidNumberDialog(doc), { timeout: chatTimeoutMs });
   if (!opened) return { status: 'failed', message: 'A conversa não abriu. Confira se o WhatsApp Web está conectado.' };
   if (invalidNumberDialog(doc)) return { status: 'failed', message: 'Este número não está no WhatsApp.' };
@@ -126,12 +151,12 @@ export async function prepareChat(doc, { file, caption }, { chatTimeoutMs, previ
     }
     const preview = await waitFor(() => captionBox(doc), { timeout: previewTimeoutMs / tries.length });
     if (preview) {
-      typeText(doc, /** @type {HTMLElement} */ (preview), caption);
+      await typeText(doc, /** @type {HTMLElement} */ (preview), caption, { settleMs: typingSettleMs });
       return { status: 'ready', caption: /** @type {HTMLElement} */ (preview) };
     }
   }
 
-  typeText(doc, box, caption);
+  await typeText(doc, box, caption, { settleMs: typingSettleMs });
   return {
     status: 'manual',
     message: `Não consegui anexar o PDF sozinho. Anexe "${file.name}" (está na pasta Downloads) e envie.`,

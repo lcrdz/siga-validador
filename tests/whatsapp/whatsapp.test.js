@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { initWhatsapp } from '../../src/whatsapp/init.js';
 import { normalizeText } from './helpers.js';
 
-const TIMEOUTS = { chatTimeoutMs: 300, previewTimeoutMs: 200, sentTimeoutMs: 2000 };
+const TIMEOUTS = { chatTimeoutMs: 300, previewTimeoutMs: 200, typingSettleMs: 150, sentTimeoutMs: 2000 };
 const ITEM = {
   id: '248653',
   code: 248653,
@@ -170,5 +170,41 @@ describe('WhatsApp Web', () => {
       'whatsappReport:skipped',
       'whatsappCancel:',
     ]);
+  });
+
+  it('writes the caption only once when WhatsApp shows the text a moment later', async () => {
+    chat();
+    // Like WhatsApp's editor: handles insertText itself (returns false) and updates the screen later.
+    document.execCommand = vi.fn((command, _ui, text) => {
+      const target = document.activeElement;
+      setTimeout(() => {
+        target.textContent += text;
+      }, 60);
+      return false;
+    });
+    const running = initWhatsapp({
+      doc: document,
+      send: send({ item: ITEM, index: 0, total: 1 }),
+      banner,
+      timeouts: TIMEOUTS,
+    });
+    await vi.waitFor(() => expect(reports()).toEqual(['ready']));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(document.querySelector('.caption').textContent).toBe('Relatório VILA CÍSPER 10/2026');
+    expect(document.execCommand).toHaveBeenCalledTimes(1);
+    document.querySelector('.preview').remove();
+    await running;
+  });
+
+  it('does not type again when the caption already has the message', async () => {
+    chat();
+    document.querySelector('.composer').addEventListener('paste', () => {
+      setTimeout(() => {
+        document.querySelector('.caption').textContent = 'Relatório VILA CÍSPER 10/2026';
+      }, 0);
+    });
+    initWhatsapp({ doc: document, send: send({ item: ITEM, index: 0, total: 1 }), banner, timeouts: TIMEOUTS });
+    await vi.waitFor(() => expect(reports()).toEqual(['ready']));
+    expect(document.querySelector('.caption').textContent).toBe('Relatório VILA CÍSPER 10/2026');
   });
 });

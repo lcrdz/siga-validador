@@ -11,7 +11,7 @@ import { createBanner } from '../ui/whatsapp-banner.js';
  * @param {Document} [deps.doc]
  * @param {(msg: unknown) => Promise<any>} [deps.send]
  * @param {ReturnType<typeof createBanner>} [deps.banner]
- * @param {{ chatTimeoutMs: number, previewTimeoutMs: number, sentTimeoutMs?: number }} [deps.timeouts]
+ * @param {{ chatTimeoutMs: number, previewTimeoutMs: number, typingSettleMs?: number, sentTimeoutMs?: number }} [deps.timeouts]
  * @returns {Promise<string>} what happened (for the tests)
  */
 export async function initWhatsapp({
