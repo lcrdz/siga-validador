@@ -1,20 +1,34 @@
-// Content script entry point: creates the real dependencies and mounts the panel.
+// Content script entry point: creates the real dependencies and mounts the UI.
+import { createLauncher } from '../ui/launcher.js';
 import { createPanel } from '../ui/panel.js';
-import { initPanel } from '../content/init.js';
+import { createReportPanel } from '../ui/report-panel.js';
+import { initContent } from '../content/init.js';
 import { createValidator } from '../app/validate-entry.js';
 import { createSigaClient } from '../infra/siga/client.js';
+import { createVerificationApi } from '../infra/siga/verification-api.js';
 import { workMonth } from '../infra/siga/parsers.js';
 import { createSefazClient } from '../infra/sefaz/client.js';
 import { createConfigStorage } from '../infra/storage/config.js';
+import { createReportSelectionStorage } from '../infra/storage/report-selection.js';
+import { saveViaExtension } from '../infra/downloads.js';
 import { imagesFromFile } from '../infra/pdf/images.js';
 import { readQr } from '../infra/qr/reader.js';
 
 const siga = createSigaClient();
 
-initPanel({
-  ui: createPanel(),
-  siga,
-  validate: createValidator({ siga, imagesFromFile, readQr, sefaz: createSefazClient() }),
-  config: createConfigStorage(),
-  workMonth: () => workMonth(document.body.innerText),
+initContent({
+  launcher: createLauncher(),
+  validator: {
+    ui: createPanel(),
+    siga,
+    validate: createValidator({ siga, imagesFromFile, readQr, sefaz: createSefazClient() }),
+    config: createConfigStorage(),
+    workMonth: () => workMonth(document.body.innerText),
+  },
+  report: {
+    ui: createReportPanel(),
+    api: createVerificationApi(),
+    selection: createReportSelectionStorage(),
+    save: saveViaExtension,
+  },
 });

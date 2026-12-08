@@ -74,3 +74,11 @@ export function classifyError(error, context = {}) {
     return { status: STATUS.MANUAL, message: MESSAGES.qrRejected(context.accessKey) };
   return { status: STATUS.ERROR, message };
 }
+
+/** The SIGA API token is missing or no longer accepted (login expired). */
+export class SigaApiSessionError extends Error {
+  constructor() {
+    super('A sessão do SIGA expirou. Recarregue a página (F5) ou entre de novo e tente outra vez.');
+    this.name = 'SigaApiSessionError';
+  }
+}

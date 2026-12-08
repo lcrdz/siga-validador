@@ -9,6 +9,25 @@ export const SIGA = Object.freeze({
   ATTACHMENT_ORIGIN: 'TES.Despesa',
   /** How long to wait for the bridge (bridge.js) before reading the visible table. */
   BRIDGE_TIMEOUT_MS: 2000,
+  /** Pages where the content script runs (also used to inject it into tabs already open). */
+  MATCH: 'https://siga.congregacao.org.br/*',
+  /** Element that hosts the extension UI (Shadow DOM). */
+  HOST_ID: 'siga-validador',
+  /** sessionStorage flag: open the validator after navigating to the expenses page. */
+  OPEN_VALIDATOR_KEY: 'siga-validador:open-validator',
+});
+
+export const FISCAL_REPORT = Object.freeze({
+  /** SIGA API used by the "Verificação Conselho Fiscal" screen (siga-front). */
+  API_URL: 'https://siga-api.congregacao.org.br/api/ver/ver002/',
+  /** Page that generates the PDF of "Visualizar - Verificação › Imprimir › PDF". */
+  REPORT_PATH: '/ver/VER00207.aspx',
+  /** localStorage key where SIGA keeps the API token (shared with siga-front). */
+  TOKEN_KEY: 'ccbsiga-token-api',
+  /** Prayer houses checked by default (SIGA establishment code). */
+  DEFAULT_ESTABLISHMENTS: Object.freeze([248653, 248642, 248628, 248643]),
+  /** Verifications per page when listing (one per prayer house is the usual). */
+  PAGE_SIZE: 50,
 });
 
 export const VALIDATION = Object.freeze({
