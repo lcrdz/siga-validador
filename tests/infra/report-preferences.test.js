@@ -31,6 +31,26 @@ describe('report preferences', () => {
     expect([...chrome._local.keys()]).toEqual(['fiscalReport:id:1']);
   });
 
+  it('only stores a message the user wrote, so the standard one can change', async () => {
+    const chrome = fakeChrome();
+    const prefs = createReportPreferences({ userKey: () => 'id:1', area: () => chrome.storage.local });
+    await prefs.save({ establishments: [1] });
+    expect(chrome._local.get('fiscalReport:id:1').message).toBe('');
+    expect((await prefs.load()).message).toBe(DEFAULT_MESSAGE);
+
+    // Saved by 0.3.0 together with the prayer houses.
+    chrome._local.set('fiscalReport:id:1', {
+      establishments: [1],
+      phones: {},
+      message:
+        'Olá! Segue o relatório da verificação do Conselho Fiscal da casa de oração {casa}, competência {competencia}.',
+    });
+    expect((await prefs.load()).message).toBe(DEFAULT_MESSAGE);
+
+    await prefs.save({ message: 'Minha mensagem {casa}' });
+    expect((await prefs.load()).message).toBe('Minha mensagem {casa}');
+  });
+
   it('falls back to empty preferences without storage', async () => {
     const prefs = createReportPreferences({
       userKey: () => 'x',

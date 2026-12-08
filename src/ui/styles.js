@@ -223,7 +223,7 @@ export const STYLES = `
   .results small.wa-status.pending { color: var(--sv-primary); }
   .results small.wa-status.manual { color: var(--sv-manual); }
   .results small.wa-status.divergent { color: var(--sv-divergent); }
-  .report footer .send-all { margin-right: auto; }
+
 
   /* invoice viewer */
   .viewer { position: fixed; inset: 0; z-index: 2147483002; background: rgba(10,14,20,.82); display: flex; flex-direction: column; }

@@ -7,8 +7,7 @@ import { MESSAGE } from '../infra/messages.js';
 import { validateBatch } from '../app/validate-batch.js';
 import { exportFiscalReports } from '../app/export-fiscal-reports.js';
 import { defaultCompetence, establishmentId, establishmentLabel } from '../domain/fiscal-report.js';
-import { DEFAULT_MESSAGE, renderMessage } from '../domain/whatsapp.js';
-import { bytesToBase64 } from '../infra/bytes.js';
+import { DEFAULT_MESSAGE, renderMessage, whatsappLink } from '../domain/whatsapp.js';
 import { ICONS } from '../ui/icons.js';
 
 /**
@@ -27,7 +26,7 @@ import { ICONS } from '../ui/icons.js';
  * @property {(user: import('../infra/siga/user.js').SigaUser) => import('../infra/storage/report-preferences.js').ReportPreferencesStorage} preferences
  * @property {() => import('../infra/siga/user.js').SigaUser} user
  * @property {(bytes: Uint8Array, filename: string) => Promise<void>} save
- * @property {(items: import('../infra/messages.js').WhatsappItem[]) => Promise<void>} sendWhatsapp
+ * @property {(url: string) => void} openUrl  opens the WhatsApp link
  */
 
 /**
@@ -179,7 +178,7 @@ async function mountValidator({ ui, siga, validate, config, workMonth }, onToggl
  * @param {() => Date} now
  * @param {Element} container
  */
-function mountReport({ ui, api, preferences, user, save, sendWhatsapp }, onToggle, now, container) {
+function mountReport({ ui, api, preferences, user, save, openUrl }, onToggle, now, container) {
   /** @type {import('../infra/storage/report-preferences.js').ReportPreferencesStorage | null} */
   let prefs = null;
   /** Message saved for the current user. */
@@ -188,7 +187,7 @@ function mountReport({ ui, api, preferences, user, save, sendWhatsapp }, onToggl
   let phones = {};
   /** Competence of the last download (the WhatsApp message mentions it). */
   let downloadedCompetence = null;
-  /** PDFs of the last download, by establishment code. @type {Map<number, { filename: string, bytes: Uint8Array, establishment: any }[]>} */
+  /** Prayer houses of the last download, by code. @type {Map<number, any>} */
   const downloaded = new Map();
 
   async function load() {
@@ -230,9 +229,7 @@ function mountReport({ ui, api, preferences, user, save, sendWhatsapp }, onToggl
         establishments,
         save: async (bytes, filename, { establishment }) => {
           await save(bytes, filename);
-          const list = downloaded.get(establishment.code) ?? [];
-          list.push({ filename: filename.split('/').pop() ?? filename, bytes, establishment });
-          downloaded.set(establishment.code, list);
+          downloaded.set(establishment.code, establishment);
         },
         onProgress: (p) => ui.record(p),
       });
@@ -242,38 +239,23 @@ function mountReport({ ui, api, preferences, user, save, sendWhatsapp }, onToggl
     }
   }
 
-  /** @param {number[]} codes */
-  async function sendToWhatsapp(codes) {
-    /** @type {import('../infra/messages.js').WhatsappItem[]} */
-    const items = [];
+  /**
+   * Opens the chat (wa.me) with the message filled in; the user attaches the
+   * PDF from Downloads and sends it. Nothing is automated inside WhatsApp.
+   * @param {number[]} codes
+   */
+  function openWhatsapp(codes) {
     for (const code of codes) {
+      const establishment = downloaded.get(code);
       const phone = phones[code];
-      const files = downloaded.get(code) ?? [];
-      if (!phone || !files.length) continue;
-      files.forEach((f, i) => {
-        const name = f.establishment.name;
-        items.push({
-          id: files.length > 1 ? `${code}:${i}` : String(code),
-          code,
-          label: establishmentLabel(name),
-          phone,
-          filename: f.filename,
-          base64: bytesToBase64(f.bytes),
-          caption: renderMessage(message, {
-            casa: establishmentLabel(name),
-            competencia: downloadedCompetence?.label ?? '',
-            codigo: establishmentId(name),
-          }),
-        });
+      if (!establishment || !phone) continue;
+      const text = renderMessage(message, {
+        casa: establishmentLabel(establishment.name),
+        competencia: downloadedCompetence?.label ?? '',
+        codigo: establishmentId(establishment.name),
       });
-    }
-    if (!items.length) return;
-    for (const code of new Set(items.map((i) => i.code))) ui.whatsappStatus({ code, status: 'opening' });
-    try {
-      await sendWhatsapp(items);
-    } catch (e) {
-      for (const code of new Set(items.map((i) => i.code)))
-        ui.whatsappStatus({ code, status: 'failed', message: e.message });
+      openUrl(whatsappLink(phone, text));
+      ui.whatsappStatus({ code, status: 'opened' });
     }
   }
 
@@ -292,14 +274,7 @@ function mountReport({ ui, api, preferences, user, save, sendWhatsapp }, onToggl
       message = text || DEFAULT_MESSAGE;
       prefs?.save({ message });
     },
-    sendWhatsapp: sendToWhatsapp,
+    openWhatsapp,
     onToggle,
-  });
-
-  // Progress of the sending, reported by the service worker.
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type !== MESSAGE.WHATSAPP_STATUS) return;
-    const code = msg.id != null ? Number(String(msg.id).split(':')[0]) : undefined;
-    ui.whatsappStatus({ code, status: msg.status, message: msg.message });
   });
 }

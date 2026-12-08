@@ -23,16 +23,8 @@ const DONE = new Set(['ok', 'none', 'error']);
 
 /** WhatsApp status → [tone, text] */
 const WHATSAPP_LABEL = {
-  opening: ['pending', 'Abrindo o WhatsApp…'],
-  ready: ['pending', 'Confira e envie no WhatsApp'],
-  manual: ['manual', 'Anexe o PDF no WhatsApp e envie'],
-  done: ['ok', 'Enviado pelo WhatsApp'],
-  skipped: ['muted', 'Envio pulado'],
-  failed: ['divergent', 'Não enviado'],
-  cancelled: ['muted', 'Envio interrompido'],
+  opened: ['pending', 'Conversa aberta no WhatsApp: anexe o PDF e envie'],
 };
-/** Statuses of a send still in progress. */
-const SENDING = new Set(['opening', 'ready', 'manual']);
 
 const normalize = (s) =>
   s
@@ -65,9 +57,9 @@ function markup() {
             <ul class="houses" aria-label="Casas de oração"></ul>
           </div>
           <details class="config message-config">
-            <summary title="Mensagem enviada com cada relatório">${ICONS.chat}<span>Mensagem do WhatsApp</span></summary>
+            <summary title="Mensagem que vai escrita na conversa">${ICONS.chat}<span>Mensagem do WhatsApp</span></summary>
             <div class="fields">
-              <label>Mensagem enviada com cada PDF <textarea class="message" rows="3"></textarea></label>
+              <label>Mensagem escrita na conversa de cada casa <textarea class="message" rows="8"></textarea></label>
               <small>Use ${MESSAGE_FIELDS.join(', ')} para preencher com os dados de cada casa.</small>
             </div>
           </details>
@@ -80,7 +72,6 @@ function markup() {
         </div>
         </div>
         <footer>
-          <button class="secondary send-all" type="button" hidden>${ICONS.chat}<span>Enviar pelo WhatsApp</span></button>
           <button class="primary run" type="button" disabled>${ICONS.download}<span>Baixar relatórios</span></button>
         </footer>
       </aside>
@@ -115,7 +106,7 @@ export function createReportPanel() {
    * @param {(codes: number[]) => void} [deps.onSelectionChange]
    * @param {(code: number, phone: string) => void} [deps.onPhoneChange]
    * @param {(message: string) => void} [deps.onMessageChange]
-   * @param {(codes: number[]) => void} [deps.sendWhatsapp]
+   * @param {(codes: number[]) => void} [deps.openWhatsapp]
    * @param {(open: boolean) => void} [deps.onToggle]
    */
   function mount({
@@ -125,10 +116,10 @@ export function createReportPanel() {
     onSelectionChange = () => {},
     onPhoneChange = () => {},
     onMessageChange = () => {},
-    sendWhatsapp = () => {},
+    openWhatsapp = () => {},
     onToggle = () => {},
   }) {
-    handlers = { load, run, onSelectionChange, onPhoneChange, onMessageChange, sendWhatsapp, onToggle };
+    handlers = { load, run, onSelectionChange, onPhoneChange, onMessageChange, openWhatsapp, onToggle };
     container.insertAdjacentHTML('beforeend', markup());
     root = container.lastElementChild;
     const q = (s) => root.querySelector(s);
@@ -148,7 +139,6 @@ export function createReportPanel() {
       empty: q('.empty'),
       destination: q('.destination'),
       run: q('.run'),
-      sendAll: q('.send-all'),
       sub: q('.sub'),
       message: q('.message'),
     };
@@ -169,7 +159,6 @@ export function createReportPanel() {
       renderFooter();
     });
     el.message.addEventListener('change', () => handlers.onMessageChange(el.message.value.trim()));
-    el.sendAll.addEventListener('click', () => handlers.sendWhatsapp(sendableCodes()));
     el.results.addEventListener('click', onResultsClick);
     el.results.addEventListener('submit', onPhoneSubmit);
     el.results.addEventListener('input', (e) => {
@@ -322,7 +311,6 @@ export function createReportPanel() {
     running = true;
     whatsapp.clear();
     editingPhone = null;
-    el.sendAll.hidden = true;
     progress = new Map(list.map((e) => [e.code, { code: e.code, status: 'pending' }]));
     setFormEnabled(false);
     el.run.querySelector('span').textContent = 'Baixando…';
@@ -373,7 +361,6 @@ export function createReportPanel() {
       .join('');
     if (editingPhone != null)
       /** @type {HTMLInputElement | null} */ (el.results.querySelector('.phone-input'))?.focus();
-    renderSendAll();
   }
 
   /** @param {number} code */
@@ -398,22 +385,11 @@ export function createReportPanel() {
     if (!phone) {
       return `<div class="wa"><button type="button" class="link" data-action="edit-phone" data-code="${code}">+ WhatsApp</button></div>`;
     }
-    const busy = SENDING.has(whatsapp.get(code)?.status ?? '');
     return `
       <div class="wa">
         <button type="button" class="phone" data-action="edit-phone" data-code="${code}" title="Alterar número">${esc(formatPhone(phone))}</button>
-        <button type="button" class="icon send" data-action="send" data-code="${code}" title="Enviar pelo WhatsApp" aria-label="Enviar pelo WhatsApp"${busy ? ' disabled' : ''}>${ICONS.chat}</button>
+        <button type="button" class="icon send" data-action="send" data-code="${code}" title="Abrir a conversa no WhatsApp" aria-label="Abrir no WhatsApp">${ICONS.chat}</button>
       </div>`;
-  }
-
-  /** Downloaded prayer houses with a phone. */
-  const sendableCodes = () =>
-    [...progress.values()].filter((p) => p.status === 'ok' && phones.has(p.code)).map((p) => p.code);
-
-  function renderSendAll() {
-    const n = sendableCodes().length;
-    el.sendAll.hidden = running || n === 0;
-    el.sendAll.querySelector('span').textContent = `Enviar pelo WhatsApp (${n})`;
   }
 
   /** @param {MouseEvent} e */
@@ -433,7 +409,7 @@ export function createReportPanel() {
         renderResults();
         break;
       case 'send':
-        handlers.sendWhatsapp([code]);
+        handlers.openWhatsapp([code]);
         break;
     }
   }
@@ -460,17 +436,10 @@ export function createReportPanel() {
   }
 
   /**
-   * Progress of a report in WhatsApp (comes from the service worker).
-   * @param {{ code?: number, status: string, message?: string }} update
+   * @param {{ code: number, status: keyof typeof WHATSAPP_LABEL, message?: string }} update
    */
   function whatsappStatus({ code, status, message }) {
-    if (status === 'cancelled' || status === 'finished') {
-      for (const [c, w] of whatsapp) {
-        if (SENDING.has(w.status)) whatsapp.set(c, { status: status === 'cancelled' ? 'cancelled' : w.status });
-      }
-    } else if (code != null) {
-      whatsapp.set(code, { status, message });
-    }
+    whatsapp.set(code, { status, message });
     renderResults();
   }
 

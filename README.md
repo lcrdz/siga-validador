@@ -41,16 +41,13 @@ Baixa de uma vez o PDF da **Verificação › Verificação Conselho Fiscal › 
 2. Marque as **casas de oração** (busca por nome ou código). Nenhuma vem marcada de fábrica: a escolha fica salva para o usuário do SIGA que está logado e volta marcada nas próximas vezes.
 3. Clique em **Baixar relatórios**. Os PDFs vão para `Downloads/Conselho Fiscal MM-AAAA/`, um por casa (`VILA CÍSPER.pdf`...). Rodar de novo substitui os arquivos.
 
-### Envio pelo WhatsApp
+### WhatsApp
 
-Depois de baixar, cada casa com PDF salvo ganha a opção **+ WhatsApp** para cadastrar o número (DDD + número; com `+` para outros países). Com o número cadastrado:
+Depois de baixar, cada casa com PDF salvo ganha a opção **+ WhatsApp** para cadastrar o número (DDD + número; com `+` para outros países). Com o número cadastrado, o ícone de conversa ao lado dele abre o link oficial `wa.me` com a mensagem já escrita. Aí é só anexar o PDF (está em `Downloads/Conselho Fiscal MM-AAAA/`, ou arraste da barra de downloads do Chrome) e enviar. A extensão não automatiza nada dentro do WhatsApp.
 
-- o ícone de conversa ao lado do número envia o relatório daquela casa;
-- **Enviar pelo WhatsApp (n)**, no rodapé, envia todas as que têm número, uma de cada vez.
+A mensagem fica em **Mensagem do WhatsApp**, no painel, e aceita `{casa}`, `{competencia}` e `{codigo}`. A padrão começa com "A paz de Deus!" e pede que os apontamentos sejam verificados e levados ao Diácono da Casa de Oração. Só uma mensagem alterada pelo usuário é salva; enquanto não mexer, vale a padrão da extensão.
 
-A extensão abre a conversa no **WhatsApp Web** (reaproveita a aba se já estiver aberta), anexa o PDF e escreve a mensagem como legenda. **Ela não clica em enviar**: um aviso no topo do WhatsApp pede para conferir e enviar; quando você envia, ela abre a próxima conversa. O aviso tem **Pular** e **Parar envios**. Se o WhatsApp mudar a tela e o anexo automático deixar de funcionar, a mensagem fica escrita na conversa e o aviso pede para anexar o PDF (que já está em Downloads) e clicar em **Próxima**. O andamento de cada casa aparece no painel do SIGA.
-
-A mensagem fica em **Mensagem do WhatsApp**, no painel, e aceita `{casa}`, `{competencia}` e `{codigo}`. Números e mensagem também ficam salvos por usuário do SIGA (identificado pelo token de login ou, na falta dele, pelo nome no cabeçalho), no `chrome.storage.local` deste navegador.
+Casas marcadas, números e mensagem ficam salvos por usuário do SIGA (identificado pelo token de login ou, na falta dele, pelo nome no cabeçalho), no `chrome.storage.local` deste navegador.
 
 Como funciona: a tela de verificação do SIGA é um app separado (`siga-front`) que conversa com `siga-api.congregacao.org.br` usando o token que o próprio SIGA guarda no `localStorage` (`ccbsiga-token-api`). A extensão usa o mesmo token para listar competências (`listar-competencias`), casas (`lista-estabelecimentos`) e verificações (`dados-tabela`, `selecionar/{código}`), e baixa o PDF de `ver/VER00207.aspx` com a sessão aberta. Somente leitura. Se o Chrome estiver configurado para perguntar onde salvar cada arquivo, ele vai perguntar uma vez por PDF.
 

@@ -3,7 +3,6 @@
 //       content.js     content script (panel and validation)
 //       bridge.js      bridge running in the page context (world MAIN)
 //       background.js  service worker
-//       whatsapp.js    content script of WhatsApp Web (sending the reports)
 //   - copies manifest.json, icons/ and third-party licenses.
 //
 // Usage:
@@ -21,7 +20,6 @@ export const ENTRY_POINTS = {
   content: 'src/entries/content.js',
   bridge: 'src/entries/bridge.js',
   background: 'src/background/index.js',
-  whatsapp: 'src/entries/whatsapp.js',
 };
 export const STATIC_FILES = ['manifest.json', 'icons'];
 // Licenses of the dependencies bundled inside.

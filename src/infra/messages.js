@@ -9,46 +9,7 @@ export const MESSAGE = Object.freeze({
   OPEN_PANEL: 'openPanel',
   /** content → background: save a file in the Downloads folder. */
   DOWNLOAD: 'download',
-  /** SIGA → background: start sending reports through WhatsApp Web. */
-  WHATSAPP_START: 'whatsappStart',
-  /** WhatsApp Web → background: which report to prepare in this tab. */
-  WHATSAPP_CURRENT: 'whatsappCurrent',
-  /** WhatsApp Web → background: what happened to the current report. */
-  WHATSAPP_REPORT: 'whatsappReport',
-  /** WhatsApp Web → background: stop the queue. */
-  WHATSAPP_CANCEL: 'whatsappCancel',
-  /** background → SIGA: progress of a report in WhatsApp. */
-  WHATSAPP_STATUS: 'whatsappStatus',
 });
-
-/**
- * @typedef {Object} WhatsappItem
- * @property {string} id        unique in the queue (establishment code, plus the file index when there are more)
- * @property {number} code      establishment code
- * @property {string} label     prayer house name
- * @property {string} phone     digits with country code
- * @property {string} filename  PDF name
- * @property {string} base64    PDF content
- * @property {string} caption   message sent with the PDF
- */
-
-/**
- * @typedef {'opening' | 'ready' | 'manual' | 'done' | 'skipped' | 'failed' | 'cancelled' | 'finished'} WhatsappStatus
- */
-
-/**
- * Sends a message to the service worker and waits for the answer.
- * @param {unknown} msg
- * @returns {Promise<any>}
- */
-export function sendToExtension(msg) {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage(msg, (/** @type {any} */ r) => {
-      if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
-      resolve(r);
-    });
-  });
-}
 
 /** @typedef {'text' | 'base64'} FetchFormat */
 

@@ -12,7 +12,6 @@ import { createConfigStorage } from '../infra/storage/config.js';
 import { createReportPreferences } from '../infra/storage/report-preferences.js';
 import { currentUser } from '../infra/siga/user.js';
 import { saveViaExtension } from '../infra/downloads.js';
-import { MESSAGE, sendToExtension } from '../infra/messages.js';
 import { imagesFromFile } from '../infra/pdf/images.js';
 import { readQr } from '../infra/qr/reader.js';
 
@@ -33,9 +32,6 @@ initContent({
     user: () => currentUser(),
     preferences: (user) => createReportPreferences({ userKey: () => user.key }),
     save: saveViaExtension,
-    sendWhatsapp: async (items) => {
-      const r = await sendToExtension({ type: MESSAGE.WHATSAPP_START, items });
-      if (!r?.ok) throw new Error(r?.error || 'Não consegui abrir o WhatsApp Web.');
-    },
+    openUrl: (url) => window.open(url, '_blank', 'noopener'),
   },
 });

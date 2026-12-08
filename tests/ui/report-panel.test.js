@@ -20,7 +20,7 @@ let api;
 let prefs; // stored preferences of the user
 let preferences;
 let save;
-let sendWhatsapp;
+let openUrl;
 
 async function mount() {
   vi.resetModules();
@@ -46,7 +46,7 @@ async function mount() {
       user: () => ({ key: 'id:1', name: 'LUIZ CARLOS' }),
       preferences,
       save,
-      sendWhatsapp,
+      openUrl,
     },
     now: () => new Date(2026, 11, 8),
   });
@@ -90,7 +90,7 @@ beforeEach(() => {
     save: vi.fn(async (changes) => Object.assign(prefs, structuredClone(changes))),
   }));
   save = vi.fn(async () => {});
-  sendWhatsapp = vi.fn(async () => {});
+  openUrl = vi.fn();
 });
 
 afterEach(() => {
@@ -212,7 +212,7 @@ describe('fiscal council report', () => {
     await openReport();
     report('.run').click();
     await vi.waitFor(() => expect(report('.summary').hidden).toBe(false));
-    expect(report('.send-all').hidden).toBe(true); // nobody has a number yet
+    expect(qa('.results [data-action="send"]')).toHaveLength(0); // nobody has a number yet
 
     const row = () => qa('.results li').find((li) => text(li).includes('VILA CÍSPER'));
     row().querySelector('[data-action="edit-phone"]').click();
@@ -229,49 +229,42 @@ describe('fiscal council report', () => {
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(text(row().querySelector('.phone'))).toBe('+55 (11) 91234-5678');
     expect(prefs.phones).toEqual({ 248653: '5511912345678' });
-    expect(text(report('.send-all'))).toBe('Enviar pelo WhatsApp (1)');
-    expect(report('.send-all').hidden).toBe(false);
+    expect(row().querySelector('[data-action="send"]')).not.toBeNull();
   });
 
-  it('sends the downloaded PDFs with the saved message through WhatsApp', async () => {
-    prefs.phones = { 248653: '5511912345678', 248628: '5511900000000', 248643: '5511911111111' };
+  it('opens the chat with the message written for the prayer house', async () => {
+    prefs.phones = { 248653: '5511912345678', 248643: '5511911111111' };
     await mount();
     await openReport();
     report('.competence').value = 'g10';
     report('.competence').dispatchEvent(new Event('change'));
     report('.run').click();
     await vi.waitFor(() => expect(report('.summary').hidden).toBe(false));
-    // Vila Sílvia has a number but no verification: nothing to send.
-    expect(text(report('.send-all'))).toBe('Enviar pelo WhatsApp (2)');
+    // Vila Sílvia has a number but no verification: no button.
+    const row = (code) => qa('.results li').find((li) => li.dataset.code === String(code));
+    expect(row(248643).querySelector('[data-action="send"]')).toBeNull();
 
-    report('.send-all').click();
-    await vi.waitFor(() => expect(sendWhatsapp).toHaveBeenCalled());
-    const items = sendWhatsapp.mock.calls[0][0];
-    expect(items.map((i) => [i.id, i.phone, i.filename, i.caption])).toEqual([
-      [
-        '248628',
-        '5511900000000',
-        'JARDIM KERALUX - ERMELINO MATARAZZO.pdf',
-        'Relatório JARDIM KERALUX - ERMELINO MATARAZZO 10/2026',
-      ],
-      ['248653', '5511912345678', 'VILA CÍSPER.pdf', 'Relatório VILA CÍSPER 10/2026'],
-    ]);
-    expect(items[0].base64).toBe('JVBERg==');
+    row(248653).querySelector('[data-action="send"]').click();
+    expect(openUrl).toHaveBeenCalledTimes(1);
+    const url = new URL(openUrl.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe('https://wa.me/5511912345678');
+    expect(url.searchParams.get('text')).toBe('Relatório VILA CÍSPER 10/2026');
+    expect(text(row(248653).querySelector('.wa-status'))).toBe('Conversa aberta no WhatsApp: anexe o PDF e envie');
+  });
 
-    const status = (code) =>
-      text(
-        qa('.results li')
-          .find((li) => li.dataset.code === String(code))
-          .querySelector('.wa-status'),
-      );
-    expect(status(248653)).toBe('Abrindo o WhatsApp…');
-    const fromWorker = (msg) => globalThis.chrome._listeners.forEach((f) => f({ type: 'whatsappStatus', ...msg }));
-    fromWorker({ id: '248628', status: 'done' });
-    fromWorker({ id: '248653', status: 'ready' });
-    expect(status(248628)).toBe('Enviado pelo WhatsApp');
-    expect(status(248653)).toBe('Confira e envie no WhatsApp');
-    fromWorker({ status: 'cancelled' });
-    expect(status(248653)).toBe('Envio interrompido');
+  it('uses the standard message when the user has not changed it', async () => {
+    prefs.phones = { 248653: '5511912345678' };
+    prefs.message = undefined;
+    await mount();
+    await openReport();
+    report('.message').value = '';
+    report('.message').dispatchEvent(new Event('change'));
+    report('.run').click();
+    await vi.waitFor(() => expect(report('.summary').hidden).toBe(false));
+    qa('.results li [data-action="send"]')[0].click();
+    const written = new URL(openUrl.mock.calls[0][0]).searchParams.get('text');
+    expect(written.startsWith('A paz de Deus!')).toBe(true);
+    expect(written).toContain('o relatório de verificações da VILA CÍSPER referente à competência 11/2026');
   });
 
   it('saves the message the user edits', async () => {
@@ -280,18 +273,5 @@ describe('fiscal council report', () => {
     report('.message').value = 'Segue {casa}';
     report('.message').dispatchEvent(new Event('change'));
     expect(prefs.message).toBe('Segue {casa}');
-  });
-
-  it('shows when WhatsApp Web could not be opened', async () => {
-    prefs.phones = { 248653: '5511912345678' };
-    sendWhatsapp.mockRejectedValue(new Error('Não consegui abrir o WhatsApp Web.'));
-    await mount();
-    await openReport();
-    report('.run').click();
-    await vi.waitFor(() => expect(report('.summary').hidden).toBe(false));
-    qa('.results li [data-action="send"]')[0].click();
-    await vi.waitFor(() =>
-      expect(text(report('.results'))).toContain('Não enviado: Não consegui abrir o WhatsApp Web.'),
-    );
   });
 });

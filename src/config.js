@@ -45,16 +45,6 @@ export const SEFAZ = Object.freeze({
   CACHE_TTL_MS: 60 * 24 * 60 * 60 * 1000,
 });
 
-export const WHATSAPP = Object.freeze({
-  /** Pages where the WhatsApp content script runs. */
-  MATCH: 'https://web.whatsapp.com/*',
-  ORIGIN: 'https://web.whatsapp.com',
-  /** How long to wait for the chat to open after the page loads. */
-  CHAT_TIMEOUT_MS: 45_000,
-  /** How long to wait for the attachment preview after pasting the PDF. */
-  PREVIEW_TIMEOUT_MS: 8_000,
-});
-
 /** URLs the service worker agrees to fetch for the content script. */
 export const ALLOWED_URLS = Object.freeze([...SEFAZ.URLS, /^https:\/\/[a-z0-9-]+\.blob\.core\.windows\.net\//i]);
 

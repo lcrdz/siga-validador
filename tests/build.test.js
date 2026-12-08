@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe('build', () => {
-  it('produces the four bundles, the manifest, the icons and the licenses', async () => {
+  it('produces the three bundles, the manifest, the icons and the licenses', async () => {
     const out = path.join(tmpDir(), 'dist');
     const { version } = await build({ out });
     expect(listFiles(out)).toEqual([
@@ -43,8 +43,6 @@ describe('build', () => {
       'icons/icon48.png',
       'licenses/jsQR.LICENSE',
       'manifest.json',
-      'whatsapp.js',
-      'whatsapp.js.map',
     ]);
     expect(version).toMatch(/^\d+\.\d+\.\d+$/);
   });
@@ -52,7 +50,7 @@ describe('build', () => {
   it('produces classic scripts (no import/export), as Chrome requires for content scripts', async () => {
     const out = path.join(tmpDir(), 'dist');
     await build({ out });
-    for (const name of ['content.js', 'bridge.js', 'background.js', 'whatsapp.js']) {
+    for (const name of ['content.js', 'bridge.js', 'background.js']) {
       const code = fs.readFileSync(path.join(out, name), 'utf8');
       expect(() => new vm.Script(code), name).not.toThrow();
       expect(code, name).not.toMatch(/^\s*(import|export)\s/m);

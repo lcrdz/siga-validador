@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_MESSAGE, chatUrl, formatPhone, normalizePhone, renderMessage } from '../../src/domain/whatsapp.js';
+import {
+  DEFAULT_MESSAGE,
+  formatPhone,
+  normalizePhone,
+  renderMessage,
+  whatsappLink,
+} from '../../src/domain/whatsapp.js';
 
 describe('whatsapp rules', () => {
   it('normalizes Brazilian numbers with the country code', () => {
@@ -27,10 +33,15 @@ describe('whatsapp rules', () => {
       'Relatório VILA CÍSPER (BR 21-0256) — 10/2026',
     );
     expect(renderMessage('', values)).toBe(renderMessage(DEFAULT_MESSAGE, values));
-    expect(renderMessage(DEFAULT_MESSAGE, values)).toContain('VILA CÍSPER, competência 10/2026');
+    const standard = renderMessage(DEFAULT_MESSAGE, values);
+    expect(standard.startsWith('A paz de Deus!\n\nEncaminho')).toBe(true);
+    expect(standard).toContain('relatório de verificações da VILA CÍSPER referente à competência 10/2026');
+    expect(standard.endsWith('Desde já, agradeço pela atenção e colaboração.')).toBe(true);
   });
 
-  it('opens the chat of the number in WhatsApp Web', () => {
-    expect(chatUrl('5511912345678')).toBe('https://web.whatsapp.com/send?phone=5511912345678');
+  it('builds the official link with the message written', () => {
+    expect(whatsappLink('5511912345678', 'A paz de Deus!\n\nSegue o relatório & mais')).toBe(
+      'https://wa.me/5511912345678?text=A%20paz%20de%20Deus!%0A%0ASegue%20o%20relat%C3%B3rio%20%26%20mais',
+    );
   });
 });

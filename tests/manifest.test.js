@@ -41,18 +41,11 @@ describe('manifest.json', () => {
     expect(main.world).toBeUndefined();
   });
 
-  it('only runs the WhatsApp script on WhatsApp Web', () => {
-    const whatsapp = manifest.content_scripts.find((c) => c.js.includes('whatsapp.js'));
-    expect(whatsapp.matches).toEqual(['https://web.whatsapp.com/*']);
-    expect(whatsapp.world).toBeUndefined();
-  });
-
   it('only requests access to the required domains', () => {
     expect(manifest.permissions).toEqual(['storage', 'downloads', 'scripting']);
     expect(manifest.host_permissions).toEqual([
       'https://siga.congregacao.org.br/*',
       'https://siga-api.congregacao.org.br/*',
-      'https://web.whatsapp.com/*',
       'https://*.blob.core.windows.net/*',
       'https://www.nfce.fazenda.sp.gov.br/*',
     ]);

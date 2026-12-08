@@ -1,8 +1,13 @@
 // @ts-check
-// WhatsApp: phone numbers and the message sent with each report.
+// WhatsApp: phone numbers and the message that goes with each report.
 
-export const DEFAULT_MESSAGE =
-  'Olá! Segue o relatório da verificação do Conselho Fiscal da casa de oração {casa}, competência {competencia}.';
+export const DEFAULT_MESSAGE = `A paz de Deus!
+
+Encaminho, para conhecimento, o relatório de verificações da {casa} referente à competência {competencia}, elaborado pelo Conselho Fiscal.
+
+Peço, por gentileza, que verifique os apontamentos constantes no relatório e dê ciência do seu conteúdo ao respectivo Diácono da Casa de Oração.
+
+Desde já, agradeço pela atenção e colaboração.`;
 
 /** Placeholders accepted in the message. */
 export const MESSAGE_FIELDS = Object.freeze(['{casa}', '{competencia}', '{codigo}']);
@@ -39,5 +44,10 @@ export function renderMessage(template, values) {
     .trim();
 }
 
-/** WhatsApp Web link that opens the chat with the number. @param {string} phone */
-export const chatUrl = (phone) => `https://web.whatsapp.com/send?phone=${phone}`;
+/**
+ * Official WhatsApp link: opens the chat with the message already written
+ * (the app or WhatsApp Web asks before sending anything).
+ * @param {string} phone
+ * @param {string} text
+ */
+export const whatsappLink = (phone, text) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

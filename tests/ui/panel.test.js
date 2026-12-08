@@ -31,7 +31,7 @@ async function importContent({ navigate = vi.fn() } = {}) {
         save: async () => {},
       }),
       save: async () => {},
-      sendWhatsapp: async () => {},
+      openUrl: () => {},
     },
     navigate,
   });

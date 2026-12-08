@@ -13,6 +13,15 @@ import { DEFAULT_MESSAGE } from '../../domain/whatsapp.js';
 /** @returns {ReportPreferences} */
 const empty = () => ({ establishments: [], phones: {}, message: DEFAULT_MESSAGE });
 
+/** Standard message of version 0.3.0 (first WhatsApp draft): reads as the current standard. */
+const PREVIOUS_DEFAULTS = new Set([
+  'Olá! Segue o relatório da verificação do Conselho Fiscal da casa de oração {casa}, competência {competencia}.',
+]);
+
+/** Only a message the user wrote is stored; the standard one follows the extension. @param {string} [message] */
+const customMessage = (message) =>
+  message && message.trim() && message !== DEFAULT_MESSAGE && !PREVIOUS_DEFAULTS.has(message) ? message : '';
+
 /**
  * @param {Object} deps
  * @param {() => string} deps.userKey  read on every use (the user may change)
@@ -29,7 +38,7 @@ export function createReportPreferences({ userKey, area = () => chrome.storage.l
       return {
         establishments: Array.isArray(saved.establishments) ? saved.establishments.map(Number).filter(Boolean) : [],
         phones: saved.phones && typeof saved.phones === 'object' ? { ...saved.phones } : {},
-        message: typeof saved.message === 'string' && saved.message.trim() ? saved.message : DEFAULT_MESSAGE,
+        message: customMessage(typeof saved.message === 'string' ? saved.message : '') || DEFAULT_MESSAGE,
       };
     } catch {
       return empty();
@@ -42,8 +51,8 @@ export function createReportPreferences({ userKey, area = () => chrome.storage.l
    */
   async function save(changes) {
     try {
-      const current = await load();
-      await area().set({ [key()]: { ...current, ...changes } });
+      const merged = { ...(await load()), ...changes };
+      await area().set({ [key()]: { ...merged, message: customMessage(merged.message) } });
     } catch {
       /* no storage (e.g. test outside the extension) */
     }
