@@ -8,6 +8,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- **Envio pelo WhatsApp** dos relatórios do Conselho Fiscal: número de WhatsApp por casa de oração, mensagem editável com `{casa}`, `{competencia}` e `{codigo}`, envio de uma casa ou de todas. A extensão abre a conversa no WhatsApp Web, anexa o PDF e escreve a legenda; o usuário confere e envia, e ela passa para a próxima. Se o anexo automático falhar, deixa a mensagem escrita e pede para anexar à mão.
+- Preferências do relatório (casas marcadas, números e mensagem) salvas por usuário do SIGA.
+
+### Alterado
+
+- O relatório do Conselho Fiscal não vem mais com casas de oração pré-selecionadas.
+- O painel do relatório rola por inteiro, para caber a mensagem e os resultados.
 - **Relatório do Conselho Fiscal**: painel que baixa em lote o PDF da verificação do Conselho Fiscal das casas de oração escolhidas, para a competência escolhida, em `Downloads/Conselho Fiscal MM-AAAA/`. Lembra as casas marcadas (padrão: Vila Císper, Jardim Verônia, Jardim Keralux e Vila Sílvia) e mostra o andamento de cada uma.
 - Botão **Ferramentas** em todas as telas do SIGA, com as ações "Validar despesas" e "Relatório do Conselho Fiscal" empilhadas acima dele. "Validar despesas" fora da tela de despesas leva até ela e abre o painel.
 - Ao instalar ou atualizar, a extensão entra nas abas do SIGA já abertas: não é mais preciso recarregar a página.

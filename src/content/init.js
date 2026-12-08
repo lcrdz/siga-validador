@@ -6,7 +6,9 @@ import { SIGA } from '../config.js';
 import { MESSAGE } from '../infra/messages.js';
 import { validateBatch } from '../app/validate-batch.js';
 import { exportFiscalReports } from '../app/export-fiscal-reports.js';
-import { defaultCompetence } from '../domain/fiscal-report.js';
+import { defaultCompetence, establishmentId, establishmentLabel } from '../domain/fiscal-report.js';
+import { DEFAULT_MESSAGE, renderMessage } from '../domain/whatsapp.js';
+import { bytesToBase64 } from '../infra/bytes.js';
 import { ICONS } from '../ui/icons.js';
 
 /**
@@ -22,8 +24,10 @@ import { ICONS } from '../ui/icons.js';
  * @typedef {Object} ReportDeps
  * @property {import('../ui/report-panel.js').ReportPanel} ui
  * @property {import('../infra/siga/verification-api.js').VerificationApi} api
- * @property {import('../infra/storage/report-selection.js').ReportSelectionStorage} selection
+ * @property {(user: import('../infra/siga/user.js').SigaUser) => import('../infra/storage/report-preferences.js').ReportPreferencesStorage} preferences
+ * @property {() => import('../infra/siga/user.js').SigaUser} user
  * @property {(bytes: Uint8Array, filename: string) => Promise<void>} save
+ * @property {(items: import('../infra/messages.js').WhatsappItem[]) => Promise<void>} sendWhatsapp
  */
 
 /**
@@ -175,19 +179,36 @@ async function mountValidator({ ui, siga, validate, config, workMonth }, onToggl
  * @param {() => Date} now
  * @param {Element} container
  */
-function mountReport({ ui, api, selection, save }, onToggle, now, container) {
+function mountReport({ ui, api, preferences, user, save, sendWhatsapp }, onToggle, now, container) {
+  /** @type {import('../infra/storage/report-preferences.js').ReportPreferencesStorage | null} */
+  let prefs = null;
+  /** Message saved for the current user. */
+  let message = DEFAULT_MESSAGE;
+  /** @type {Record<string, string>} */
+  let phones = {};
+  /** Competence of the last download (the WhatsApp message mentions it). */
+  let downloadedCompetence = null;
+  /** PDFs of the last download, by establishment code. @type {Map<number, { filename: string, bytes: Uint8Array, establishment: any }[]>} */
+  const downloaded = new Map();
+
   async function load() {
     try {
-      const [competences, establishments, chosen] = await Promise.all([
+      prefs = preferences(user());
+      const [competences, establishments, saved] = await Promise.all([
         api.listCompetences(),
         api.listEstablishments(),
-        selection.load(),
+        prefs.load(),
       ]);
+      message = saved.message;
+      phones = saved.phones;
       ui.setOptions({
         competences,
         establishments,
-        selected: chosen,
+        selected: saved.establishments,
         competence: defaultCompetence(competences, now())?.code,
+        phones,
+        message,
+        userName: user().name,
       });
     } catch (e) {
       ui.loadFailed(`Não consegui carregar os dados do SIGA: ${e.message}`);
@@ -198,14 +219,21 @@ function mountReport({ ui, api, selection, save }, onToggle, now, container) {
     if (ui.isRunning()) return;
     const { competence, establishments } = ui.readSelection();
     if (!competence || !establishments.length) return;
-    await selection.save(establishments.map((e) => e.code));
+    await prefs?.save({ establishments: establishments.map((e) => e.code) });
+    downloaded.clear();
+    downloadedCompetence = competence;
     ui.start(establishments);
     try {
       const summary = await exportFiscalReports({
         api,
-        save,
         competence,
         establishments,
+        save: async (bytes, filename, { establishment }) => {
+          await save(bytes, filename);
+          const list = downloaded.get(establishment.code) ?? [];
+          list.push({ filename: filename.split('/').pop() ?? filename, bytes, establishment });
+          downloaded.set(establishment.code, list);
+        },
         onProgress: (p) => ui.record(p),
       });
       ui.finish(summary);
@@ -214,11 +242,64 @@ function mountReport({ ui, api, selection, save }, onToggle, now, container) {
     }
   }
 
+  /** @param {number[]} codes */
+  async function sendToWhatsapp(codes) {
+    /** @type {import('../infra/messages.js').WhatsappItem[]} */
+    const items = [];
+    for (const code of codes) {
+      const phone = phones[code];
+      const files = downloaded.get(code) ?? [];
+      if (!phone || !files.length) continue;
+      files.forEach((f, i) => {
+        const name = f.establishment.name;
+        items.push({
+          id: files.length > 1 ? `${code}:${i}` : String(code),
+          code,
+          label: establishmentLabel(name),
+          phone,
+          filename: f.filename,
+          base64: bytesToBase64(f.bytes),
+          caption: renderMessage(message, {
+            casa: establishmentLabel(name),
+            competencia: downloadedCompetence?.label ?? '',
+            codigo: establishmentId(name),
+          }),
+        });
+      });
+    }
+    if (!items.length) return;
+    for (const code of new Set(items.map((i) => i.code))) ui.whatsappStatus({ code, status: 'opening' });
+    try {
+      await sendWhatsapp(items);
+    } catch (e) {
+      for (const code of new Set(items.map((i) => i.code)))
+        ui.whatsappStatus({ code, status: 'failed', message: e.message });
+    }
+  }
+
   ui.mount({
     container,
     load,
     run,
-    onSelectionChange: (codes) => selection.save(codes),
+    onSelectionChange: (codes) => prefs?.save({ establishments: codes }),
+    onPhoneChange: (code, phone) => {
+      phones = { ...phones };
+      if (phone) phones[code] = phone;
+      else delete phones[code];
+      prefs?.save({ phones });
+    },
+    onMessageChange: (text) => {
+      message = text || DEFAULT_MESSAGE;
+      prefs?.save({ message });
+    },
+    sendWhatsapp: sendToWhatsapp,
     onToggle,
+  });
+
+  // Progress of the sending, reported by the service worker.
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type !== MESSAGE.WHATSAPP_STATUS) return;
+    const code = msg.id != null ? Number(String(msg.id).split(':')[0]) : undefined;
+    ui.whatsappStatus({ code, status: msg.status, message: msg.message });
   });
 }

@@ -17,8 +17,10 @@ const HOUSES = [
 ];
 
 let api;
-let selection;
+let prefs; // stored preferences of the user
+let preferences;
 let save;
+let sendWhatsapp;
 
 async function mount() {
   vi.resetModules();
@@ -38,7 +40,14 @@ async function mount() {
       },
       workMonth: () => '',
     },
-    report: { ui: createReportPanel(), api, selection, save },
+    report: {
+      ui: createReportPanel(),
+      api,
+      user: () => ({ key: 'id:1', name: 'LUIZ CARLOS' }),
+      preferences,
+      save,
+      sendWhatsapp,
+    },
     now: () => new Date(2026, 11, 8),
   });
 }
@@ -75,8 +84,13 @@ beforeEach(() => {
     })),
     fetchReport: vi.fn(async () => new Uint8Array([37, 80, 68, 70])),
   };
-  selection = { load: vi.fn(async () => [248653, 248642, 248628, 248643]), save: vi.fn(async () => {}) };
+  prefs = { establishments: [248653, 248642, 248628, 248643], phones: {}, message: 'Relatório {casa} {competencia}' };
+  preferences = vi.fn(() => ({
+    load: vi.fn(async () => structuredClone(prefs)),
+    save: vi.fn(async (changes) => Object.assign(prefs, structuredClone(changes))),
+  }));
   save = vi.fn(async () => {});
+  sendWhatsapp = vi.fn(async () => {});
 });
 
 afterEach(() => {
@@ -84,6 +98,16 @@ afterEach(() => {
 });
 
 describe('fiscal council report', () => {
+  it('starts with nothing selected for a new user', async () => {
+    prefs = { establishments: [], phones: {}, message: '' };
+    await mount();
+    await openReport();
+    expect(checked()).toEqual([]);
+    expect(report('.run').disabled).toBe(true);
+    expect(text(report('.sub'))).toBe('Preferências de LUIZ CARLOS');
+    expect(preferences).toHaveBeenCalledWith({ key: 'id:1', name: 'LUIZ CARLOS' });
+  });
+
   it('opens from the launcher with the previous month and the saved prayer houses', async () => {
     await mount();
     await openReport();
@@ -122,7 +146,7 @@ describe('fiscal council report', () => {
     ]);
     expect(text(report('.summary'))).toBe('3 salvos 1 sem verificação');
     expect(text(report('.progress small'))).toBe('4 de 4');
-    expect(selection.save).toHaveBeenCalledWith([248628, 248642, 248653, 248643]);
+    expect(prefs.establishments).toEqual([248628, 248642, 248653, 248643]);
   });
 
   it('lets the user pick other prayer houses and remembers them', async () => {
@@ -134,7 +158,7 @@ describe('fiscal council report', () => {
     const box = report('.houses input');
     box.checked = true;
     box.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(selection.save).toHaveBeenLastCalledWith([248628, 248642, 248653, 248643, 100]);
+    expect(prefs.establishments).toEqual([248628, 248642, 248653, 248643, 100]);
     expect(text(report('.count'))).toBe('5 de 5');
 
     report('.search').value = '';
@@ -181,5 +205,93 @@ describe('fiscal council report', () => {
     await openReport();
     expect(q('.validator .panel').hidden).toBe(true);
     expect(report('.panel').hidden).toBe(false);
+  });
+
+  it('adds a WhatsApp number to a downloaded prayer house and remembers it', async () => {
+    await mount();
+    await openReport();
+    report('.run').click();
+    await vi.waitFor(() => expect(report('.summary').hidden).toBe(false));
+    expect(report('.send-all').hidden).toBe(true); // nobody has a number yet
+
+    const row = () => qa('.results li').find((li) => text(li).includes('VILA CÍSPER'));
+    row().querySelector('[data-action="edit-phone"]').click();
+    const input = row().querySelector('.phone-input');
+    input.value = '1234';
+    row()
+      .querySelector('.phone-edit')
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(row().querySelector('.phone-input').classList.contains('invalid')).toBe(true);
+
+    row().querySelector('.phone-input').value = '(11) 91234-5678';
+    row()
+      .querySelector('.phone-edit')
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(text(row().querySelector('.phone'))).toBe('+55 (11) 91234-5678');
+    expect(prefs.phones).toEqual({ 248653: '5511912345678' });
+    expect(text(report('.send-all'))).toBe('Enviar pelo WhatsApp (1)');
+    expect(report('.send-all').hidden).toBe(false);
+  });
+
+  it('sends the downloaded PDFs with the saved message through WhatsApp', async () => {
+    prefs.phones = { 248653: '5511912345678', 248628: '5511900000000', 248643: '5511911111111' };
+    await mount();
+    await openReport();
+    report('.competence').value = 'g10';
+    report('.competence').dispatchEvent(new Event('change'));
+    report('.run').click();
+    await vi.waitFor(() => expect(report('.summary').hidden).toBe(false));
+    // Vila Sílvia has a number but no verification: nothing to send.
+    expect(text(report('.send-all'))).toBe('Enviar pelo WhatsApp (2)');
+
+    report('.send-all').click();
+    await vi.waitFor(() => expect(sendWhatsapp).toHaveBeenCalled());
+    const items = sendWhatsapp.mock.calls[0][0];
+    expect(items.map((i) => [i.id, i.phone, i.filename, i.caption])).toEqual([
+      [
+        '248628',
+        '5511900000000',
+        'JARDIM KERALUX - ERMELINO MATARAZZO.pdf',
+        'Relatório JARDIM KERALUX - ERMELINO MATARAZZO 10/2026',
+      ],
+      ['248653', '5511912345678', 'VILA CÍSPER.pdf', 'Relatório VILA CÍSPER 10/2026'],
+    ]);
+    expect(items[0].base64).toBe('JVBERg==');
+
+    const status = (code) =>
+      text(
+        qa('.results li')
+          .find((li) => li.dataset.code === String(code))
+          .querySelector('.wa-status'),
+      );
+    expect(status(248653)).toBe('Abrindo o WhatsApp…');
+    const fromWorker = (msg) => globalThis.chrome._listeners.forEach((f) => f({ type: 'whatsappStatus', ...msg }));
+    fromWorker({ id: '248628', status: 'done' });
+    fromWorker({ id: '248653', status: 'ready' });
+    expect(status(248628)).toBe('Enviado pelo WhatsApp');
+    expect(status(248653)).toBe('Confira e envie no WhatsApp');
+    fromWorker({ status: 'cancelled' });
+    expect(status(248653)).toBe('Envio interrompido');
+  });
+
+  it('saves the message the user edits', async () => {
+    await mount();
+    await openReport();
+    report('.message').value = 'Segue {casa}';
+    report('.message').dispatchEvent(new Event('change'));
+    expect(prefs.message).toBe('Segue {casa}');
+  });
+
+  it('shows when WhatsApp Web could not be opened', async () => {
+    prefs.phones = { 248653: '5511912345678' };
+    sendWhatsapp.mockRejectedValue(new Error('Não consegui abrir o WhatsApp Web.'));
+    await mount();
+    await openReport();
+    report('.run').click();
+    await vi.waitFor(() => expect(report('.summary').hidden).toBe(false));
+    qa('.results li [data-action="send"]')[0].click();
+    await vi.waitFor(() =>
+      expect(text(report('.results'))).toContain('Não enviado: Não consegui abrir o WhatsApp Web.'),
+    );
   });
 });

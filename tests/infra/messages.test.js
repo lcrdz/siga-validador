@@ -56,6 +56,15 @@ describe('protocol', () => {
     expect(okResponse('d')).toEqual({ ok: true, payload: 'd' });
     expect(errorResponse('e')).toEqual({ ok: false, error: 'e' });
     expect(blockedResponse('b')).toEqual({ ok: false, blocked: true, error: 'b' });
-    expect(MESSAGE).toEqual({ FETCH: 'fetch', OPEN_PANEL: 'openPanel', DOWNLOAD: 'download' });
+    expect(MESSAGE).toEqual({
+      FETCH: 'fetch',
+      OPEN_PANEL: 'openPanel',
+      DOWNLOAD: 'download',
+      WHATSAPP_START: 'whatsappStart',
+      WHATSAPP_CURRENT: 'whatsappCurrent',
+      WHATSAPP_REPORT: 'whatsappReport',
+      WHATSAPP_CANCEL: 'whatsappCancel',
+      WHATSAPP_STATUS: 'whatsappStatus',
+    });
   });
 });

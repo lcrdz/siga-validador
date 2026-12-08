@@ -24,8 +24,6 @@ export const FISCAL_REPORT = Object.freeze({
   REPORT_PATH: '/ver/VER00207.aspx',
   /** localStorage key where SIGA keeps the API token (shared with siga-front). */
   TOKEN_KEY: 'ccbsiga-token-api',
-  /** Prayer houses checked by default (SIGA establishment code). */
-  DEFAULT_ESTABLISHMENTS: Object.freeze([248653, 248642, 248628, 248643]),
   /** Verifications per page when listing (one per prayer house is the usual). */
   PAGE_SIZE: 50,
 });
@@ -45,6 +43,16 @@ export const SEFAZ = Object.freeze({
   BLOCK_PAUSE_MS: 15 * 60 * 1000,
   /** An authorized NFC-e never changes: the result is cached by access key. */
   CACHE_TTL_MS: 60 * 24 * 60 * 60 * 1000,
+});
+
+export const WHATSAPP = Object.freeze({
+  /** Pages where the WhatsApp content script runs. */
+  MATCH: 'https://web.whatsapp.com/*',
+  ORIGIN: 'https://web.whatsapp.com',
+  /** How long to wait for the chat to open after the page loads. */
+  CHAT_TIMEOUT_MS: 45_000,
+  /** How long to wait for the attachment preview after pasting the PDF. */
+  PREVIEW_TIMEOUT_MS: 8_000,
 });
 
 /** URLs the service worker agrees to fetch for the content script. */

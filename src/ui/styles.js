@@ -193,6 +193,37 @@ export const STYLES = `
   .empty.failure { color: var(--sv-divergent); }
   .destination { color: var(--sv-muted); font-size: 12px; overflow-wrap: anywhere; }
   .report footer { justify-content: flex-end; }
+  .report-body { flex: 1; overflow: auto; }
+  .report-body .table-wrap { overflow: visible; }
+  .report .message-config { margin-left: 0; }
+  .report .message-config summary { padding: 2px 0; font-size: 12px; font-weight: 600; }
+  .report .message-config .fields { position: static; width: auto; margin-top: 6px; box-shadow: none; }
+  .report .message-config textarea {
+    font: inherit; color: var(--sv-text); background: var(--sv-bg); resize: vertical;
+    border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: 6px 8px;
+  }
+  .report .message-config small { color: var(--sv-muted); font-size: 11px; }
+  .results .wa { display: flex; align-items: center; gap: 4px; flex: none; }
+  .results .phone { border: 0; background: none; padding: 2px 4px; color: var(--sv-muted); font-size: 12px; border-radius: 4px; }
+  .results .phone:hover { color: var(--sv-text); background: var(--sv-bg-2); }
+  .results .icon {
+    display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;
+    border: 1px solid transparent; border-radius: var(--sv-radius); background: none; color: var(--sv-primary);
+  }
+  .results .icon:hover:not(:disabled) { border-color: var(--sv-border); background: var(--sv-bg-2); }
+  .results .icon:disabled { opacity: .45; cursor: default; }
+  .results .icon.send { color: var(--sv-ok); }
+  .phone-edit { display: flex; align-items: center; gap: 2px; flex: none; }
+  .phone-input {
+    width: 150px; font: inherit; font-size: 12px; color: var(--sv-text); background: var(--sv-bg);
+    border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: 4px 6px;
+  }
+  .phone-input.invalid { border-color: var(--sv-divergent); }
+  .results small.wa-status.ok { color: var(--sv-ok); }
+  .results small.wa-status.pending { color: var(--sv-primary); }
+  .results small.wa-status.manual { color: var(--sv-manual); }
+  .results small.wa-status.divergent { color: var(--sv-divergent); }
+  .report footer .send-all { margin-right: auto; }
 
   /* invoice viewer */
   .viewer { position: fixed; inset: 0; z-index: 2147483002; background: rgba(10,14,20,.82); display: flex; flex-direction: column; }

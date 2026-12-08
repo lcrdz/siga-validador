@@ -16,6 +16,12 @@ import { folderName, reportFileName } from '../domain/fiscal-report.js';
  */
 
 /**
+ * @typedef {Object} SavedReport
+ * @property {Establishment} establishment
+ * @property {import('../domain/fiscal-report.js').Verification} verification
+ */
+
+/**
  * @typedef {Object} ReportSummary
  * @property {string} folder
  * @property {number} ok     prayer houses with every report saved
@@ -27,7 +33,7 @@ import { folderName, reportFileName } from '../domain/fiscal-report.js';
 /**
  * @param {Object} params
  * @param {Pick<import('../infra/siga/verification-api.js').VerificationApi, 'listVerifications' | 'getVerification' | 'fetchReport'>} params.api
- * @param {(bytes: Uint8Array, filename: string) => Promise<void>} params.save
+ * @param {(bytes: Uint8Array, filename: string, context: SavedReport) => Promise<void>} params.save
  * @param {Competence} params.competence
  * @param {Establishment[]} params.establishments
  * @param {(p: ReportProgress) => void} [params.onProgress]
@@ -55,7 +61,7 @@ export async function exportFiscalReports({ api, save, competence, establishment
         const verification = await api.getVerification(item.code);
         const bytes = await api.fetchReport(verification);
         const filename = `${folder}/${reportFileName(verification, { withCode: found.length > 1 })}`;
-        await save(bytes, filename);
+        await save(bytes, filename, { establishment, verification });
         files.push(filename);
       }
       summary.ok += 1;

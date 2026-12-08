@@ -25,8 +25,13 @@ async function importContent({ navigate = vi.fn() } = {}) {
     report: {
       ui: createReportPanel(),
       api: { listCompetences: async () => [], listEstablishments: async () => [] },
-      selection: { load: async () => [], save: async () => {} },
+      user: () => ({ key: 'default', name: '' }),
+      preferences: () => ({
+        load: async () => ({ establishments: [], phones: {}, message: '' }),
+        save: async () => {},
+      }),
       save: async () => {},
+      sendWhatsapp: async () => {},
     },
     navigate,
   });

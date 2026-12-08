@@ -1,17 +1,48 @@
 // Service worker: routes fetch requests from the content script and handles clicks
 // on the extension icon.
 import { SIGA } from '../config.js';
-import { MESSAGE, isFetchRequest, isDownloadRequest, blockedResponse, errorResponse } from '../infra/messages.js';
+import {
+  MESSAGE,
+  isFetchRequest,
+  isDownloadRequest,
+  blockedResponse,
+  errorResponse,
+  okResponse,
+} from '../infra/messages.js';
 import { createSefazBlock, blockMessage } from './sefaz-block.js';
 import { createSefazQueue } from './sefaz-queue.js';
 import { createFetcher, isAllowed, isSefaz } from './fetch.js';
 import { createDownloader } from './downloads.js';
 import { injectIntoOpenTabs } from './inject.js';
+import { createWhatsappQueue } from './whatsapp-queue.js';
 
 const block = createSefazBlock();
 const queue = createSefazQueue();
 const fetchUrl = createFetcher({ block });
 const download = createDownloader();
+const whatsapp = createWhatsappQueue();
+
+/**
+ * WhatsApp queue messages (from the SIGA tab and from the WhatsApp Web tab).
+ * @param {any} msg
+ * @param {chrome.runtime.MessageSender} sender
+ * @returns {Promise<unknown> | null}
+ */
+function handleWhatsapp(msg, sender) {
+  const tabId = sender.tab?.id;
+  switch (msg?.type) {
+    case MESSAGE.WHATSAPP_START:
+      return whatsapp.start(msg.items ?? [], tabId ?? null).then(() => okResponse('ok'));
+    case MESSAGE.WHATSAPP_CURRENT:
+      return whatsapp.current(tabId);
+    case MESSAGE.WHATSAPP_REPORT:
+      return whatsapp.report(tabId, { id: msg.id, status: msg.status, message: msg.message });
+    case MESSAGE.WHATSAPP_CANCEL:
+      return whatsapp.cancel(tabId);
+    default:
+      return null;
+  }
+}
 
 /**
  * SEFAZ queries go through the queue (one at a time, spaced out). During the
@@ -25,7 +56,13 @@ function fetchFromSefaz(req) {
   );
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  const whatsappTask = handleWhatsapp(msg, sender);
+  if (whatsappTask) {
+    whatsappTask.then(respond).catch((e) => respond(errorResponse(String(e?.message || e))));
+    return true; // async response
+  }
+
   if (isDownloadRequest(msg)) {
     download(msg)
       .then(respond)
