@@ -7,7 +7,7 @@ import { MESSAGE } from '../infra/messages.js';
 import { validateBatch } from '../app/validate-batch.js';
 import { exportFiscalReports } from '../app/export-fiscal-reports.js';
 import { defaultCompetence, establishmentId, establishmentLabel } from '../domain/fiscal-report.js';
-import { DEFAULT_MESSAGE, renderMessage, whatsappLink } from '../domain/whatsapp.js';
+import { DEFAULT_MESSAGE, renderMessage, titleCase, whatsappLink } from '../domain/whatsapp.js';
 import { ICONS } from '../ui/icons.js';
 
 /**
@@ -250,7 +250,7 @@ function mountReport({ ui, api, preferences, user, save, openUrl }, onToggle, no
       const phone = phones[code];
       if (!establishment || !phone) continue;
       const text = renderMessage(message, {
-        casa: establishmentLabel(establishment.name),
+        casa: titleCase(establishmentLabel(establishment.name)),
         competencia: downloadedCompetence?.label ?? '',
         codigo: establishmentId(establishment.name),
       });

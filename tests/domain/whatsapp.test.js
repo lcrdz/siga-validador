@@ -5,6 +5,7 @@ import {
   formatPhone,
   normalizePhone,
   renderMessage,
+  titleCase,
   whatsappLink,
 } from '../../src/domain/whatsapp.js';
 
@@ -25,6 +26,15 @@ describe('whatsapp rules', () => {
     expect(formatPhone('551134567890')).toBe('+55 (11) 3456-7890');
     expect(formatPhone('351912345678')).toBe('+351912345678');
     expect(formatPhone('')).toBe('');
+  });
+
+  it('writes the prayer house name without capitals', () => {
+    expect(titleCase('VILA CÍSPER')).toBe('Vila Císper');
+    expect(titleCase('JARDIM KERALUX - ERMELINO MATARAZZO')).toBe('Jardim Keralux - Ermelino Matarazzo');
+    expect(titleCase('VILA DOS REMÉDIOS II')).toBe('Vila dos Remédios II');
+    expect(titleCase('PARQUE DO CARMO E JARDIM DA SAÚDE')).toBe('Parque do Carmo e Jardim da Saúde');
+    expect(titleCase('DE VILLA')).toBe('De Villa');
+    expect(titleCase('')).toBe('');
   });
 
   it('fills in the message', () => {

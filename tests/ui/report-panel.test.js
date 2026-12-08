@@ -248,7 +248,7 @@ describe('fiscal council report', () => {
     expect(openUrl).toHaveBeenCalledTimes(1);
     const url = new URL(openUrl.mock.calls[0][0]);
     expect(url.origin + url.pathname).toBe('https://wa.me/5511912345678');
-    expect(url.searchParams.get('text')).toBe('Relatório VILA CÍSPER 10/2026');
+    expect(url.searchParams.get('text')).toBe('Relatório Vila Císper 10/2026');
     expect(text(row(248653).querySelector('.wa-status'))).toBe('Conversa aberta no WhatsApp: anexe o PDF e envie');
   });
 
@@ -265,7 +265,7 @@ describe('fiscal council report', () => {
     const written = new URL(openUrl.mock.calls[0][0]).searchParams.get('text');
     expect(written.startsWith('A paz de Deus!')).toBe(true);
     expect(written).toContain(
-      'o relatório de verificações da casa de oração: VILA CÍSPER referente à competência 11/2026',
+      'o relatório de verificações da casa de oração: Vila Císper referente à competência 11/2026',
     );
   });
 

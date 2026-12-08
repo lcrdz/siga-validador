@@ -34,6 +34,29 @@ export function formatPhone(phone) {
   return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : phone ? `+${phone}` : '';
 }
 
+/** Connecting words kept in lower case inside names. */
+const PARTICLES = new Set(['a', 'as', 'o', 'os', 'e', 'de', 'da', 'das', 'do', 'dos', 'em', 'na', 'nas', 'no', 'nos']);
+const ROMAN = /^(i{1,3}|iv|v|vi{0,3}|ix|x{1,3})$/;
+
+/**
+ * Name as it is written, not in capitals: "JARDIM KERALUX - ERMELINO
+ * MATARAZZO" → "Jardim Keralux - Ermelino Matarazzo", "VILA DOS REMÉDIOS II"
+ * → "Vila dos Remédios II".
+ * @param {string} name
+ */
+export function titleCase(name) {
+  let first = true;
+  return String(name ?? '')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/[\p{L}\p{N}]+/gu, (word) => {
+      const isFirst = first;
+      first = false;
+      if (ROMAN.test(word)) return word.toLocaleUpperCase('pt-BR');
+      if (!isFirst && PARTICLES.has(word)) return word;
+      return word.charAt(0).toLocaleUpperCase('pt-BR') + word.slice(1);
+    });
+}
+
 /**
  * @param {string} template
  * @param {{ casa: string, competencia: string, codigo: string }} values
