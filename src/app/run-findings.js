@@ -50,8 +50,9 @@ export function createFindingsRunner({ storage, form, ui, path, navigate, now = 
 
     if (FINDINGS.LIST_ROUTE.test(path())) {
       const fresh = run.goTo != null && now() - run.goTo < FINDINGS.GO_TO_MAX_AGE_MS;
-      if (fresh) navigate(FINDINGS.formPath(run.verificationCode));
-      return ui.hide();
+      ui.hide();
+      if (fresh && (await form.left())) navigate(FINDINGS.formPath(run.verificationCode));
+      return;
     }
     if (form.verificationOf(path()) !== run.verificationCode) return ui.hide();
     if (run.goTo != null) await storage.saveRun({ ...run, goTo: null });
@@ -102,14 +103,23 @@ export function createFindingsRunner({ storage, form, ui, path, navigate, now = 
     await fillNext();
   }
 
-  /** @param {string} batchId */
+  /**
+   * Goes through the list, which opens the requested verification (onPage).
+   * An open form belongs to the previous verification, so it is closed first.
+   * @param {string} batchId
+   */
   async function openBatch(batchId) {
     stop();
-    const { run } = await load();
+    const { run, batch } = await load();
     const verificationCode = run?.verifications[batchId];
     if (!run || !verificationCode) return;
-    await storage.saveRun({ ...run, batchId, verificationCode, goTo: null });
-    navigate(FINDINGS.formPath(verificationCode));
+    try {
+      await form.close();
+    } catch (e) {
+      return ui.show({ state: 'failed', batch, message: String(/** @type {Error} */ (e)?.message || e) });
+    }
+    await storage.saveRun({ ...run, batchId, verificationCode, goTo: now() });
+    navigate(FINDINGS.LIST_PATH);
   }
 
   async function finish() {

@@ -94,7 +94,7 @@ export function createFindingCard(doc = document) {
       review: [button('refill', 'Preencher de novo'), button('skip', 'Pular')],
       cancelled: [button('refill', 'Abrir de novo', true), button('skip', 'Pular')],
       unconfirmed: [button('saved', 'Já está salvo', true), button('refill', 'Preencher de novo')],
-      failed: [button('refill', 'Tentar de novo', true), button('skip', 'Pular')],
+      failed: [button('refill', 'Tentar de novo', true), ...(finding ? [button('skip', 'Pular')] : [])],
       done: next ? [button('next', `Abrir ${establishmentLabel(next.establishment)}`, true)] : [],
     }[state];
 

@@ -69,18 +69,31 @@ export function createFindingForm({ doc = document, timeoutMs = 20000, confirmTi
     return name;
   }
 
+  /** Closes the form without saving, if it is open. */
+  async function close() {
+    if (!modal()) return;
+    const cancel = /** @type {HTMLElement | undefined} */ (
+      [...(modal()?.querySelectorAll('.modal-footer button') ?? [])].find((b) => /^cancelar$/i.test(label(b)))
+    );
+    cancel?.click();
+    if (!(await waitFor(() => !modal(), 3000)))
+      throw new Error('Não consegui limpar o formulário. Feche-o e tente de novo.');
+  }
+
+  /**
+   * Waits until the verification screen is gone. siga-front reads the
+   * verification only when it creates the screen, so it cannot be reused.
+   * @returns {Promise<boolean>}
+   */
+  const left = async () => !!(await waitFor(() => !doc.querySelector('app-ver00203')));
+
   /** Opens a clean form. One with data (skipped finding, "Preencher de novo") is discarded first, attachments included. */
   async function open() {
     if (modal()) {
       const used =
         control('observacao')?.value || control('dataDocumento')?.value || modal()?.querySelector('.single-file');
       if (!used) return;
-      const cancel = /** @type {HTMLElement | undefined} */ (
-        [...(modal()?.querySelectorAll('.modal-footer button') ?? [])].find((b) => /^cancelar$/i.test(label(b)))
-      );
-      cancel?.click();
-      if (!(await waitFor(() => !modal(), 3000)))
-        throw new Error('Não consegui limpar o formulário. Feche-o e tente de novo.');
+      await close();
     }
     const button = newButton();
     if (!button || button.disabled)
@@ -226,7 +239,7 @@ export function createFindingForm({ doc = document, timeoutMs = 20000, confirmTi
     return m ? Number(m[1]) : null;
   };
 
-  return { ready, fill, outcome, verificationOf };
+  return { ready, close, left, fill, outcome, verificationOf };
 }
 
 /** @typedef {ReturnType<typeof createFindingForm>} FindingForm */

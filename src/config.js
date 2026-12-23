@@ -36,6 +36,7 @@ export const FINDINGS = Object.freeze({
   /** siga-front: verification list and the findings of one verification. */
   LIST_ROUTE: /^\/ver\/ver002\/ver00201\/?$/i,
   FORM_ROUTE: /^\/ver\/ver002\/ver00203\/(\d+)\/?$/i,
+  LIST_PATH: '/ver/ver002/ver00201',
   /** @param {number} code */
   formPath: (code) => `/ver/ver002/ver00203/${code}?visualizacao=false`,
   /** A request to open a verification older than this is ignored. */

@@ -2,6 +2,7 @@
 // "Verificação Conselho Fiscal" screen: fills the findings loaded in the panel.
 import { createFindingsRunner } from '../app/run-findings.js';
 import { createFindingForm } from '../infra/siga/finding-form.js';
+import { navigateInApp } from '../infra/siga/front-navigation.js';
 import { createFindingsStorage } from '../infra/storage/findings.js';
 import { createFindingCard } from '../ui/finding-card.js';
 
@@ -11,7 +12,7 @@ const runner = createFindingsRunner({
   form: createFindingForm(),
   ui,
   path: () => location.pathname,
-  navigate: (path) => location.assign(path),
+  navigate: (path) => navigateInApp(path),
 });
 ui.mount({ refill: runner.fillNext, mark: runner.mark, openBatch: runner.openBatch, finish: runner.finish });
 

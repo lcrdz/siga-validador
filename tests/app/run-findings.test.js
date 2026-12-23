@@ -212,8 +212,21 @@ describe('filling', () => {
     await runner.onPage();
     await state('done');
     expect(card().textContent).toContain('Abrir VILA SÍLVIA');
+    // "Salvar e Novo" leaves an empty form of the finished verification open.
+    document.querySelector('.new').click();
     act('next');
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/ver/ver002/ver00203/1033171?visualizacao=false'));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/ver/ver002/ver00201'));
+    expect(document.querySelector('app-ver00204')).toBeNull();
     expect(await storage.loadRun()).toMatchObject({ batchId: b.id, verificationCode: 1033171 });
+
+    // The next verification only opens after the previous screen is gone.
+    navigate.mockClear();
+    path = '/ver/ver002/ver00201';
+    const opening = runner.onPage();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(navigate).not.toHaveBeenCalled();
+    document.querySelector('app-ver00203').remove();
+    await opening;
+    expect(navigate).toHaveBeenCalledWith('/ver/ver002/ver00203/1033171?visualizacao=false');
   });
 });

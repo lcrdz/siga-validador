@@ -54,5 +54,5 @@ Versão de referência: 0.1.4
 ### Mudanças de layout no SIGA ou na SEFAZ
 
 - **Risco:** se o SIGA mudar as telas `TES00801`/`TES00804` ou os endpoints do GED, ou se a SEFAZ mudar a página de consulta, a leitura dos dados quebra.
-- **Apontamentos:** o preenchimento depende da estrutura do formulário "Não conformidade" (`VER00203`/`VER00204` no `siga-front`). Se ela mudar, o cartão avisa o que não conseguiu preencher; ajuste `src/infra/siga/finding-form.js` e a imitação da tela em `tests/helpers/verification-page.js`.
+- **Apontamentos:** o preenchimento depende da estrutura do formulário "Não conformidade" (`VER00203`/`VER00204` no `siga-front`). Se ela mudar, o cartão avisa o que não conseguiu preencher; ajuste `src/infra/siga/finding-form.js` e a imitação da tela em `tests/helpers/verification-page.js`. Dentro do iframe, recarregar o `siga-front` derruba o login (ele troca o token recebido por um cookie inexistente); por isso a extensão muda de tela sem recarregar (`src/infra/siga/front-navigation.js`).
 - **Onde ajustar:** `src/infra/siga/parsers.js` (SIGA) e `src/infra/sefaz/sp.js` (SEFAZ-SP); endereços em `src/config.js`.
