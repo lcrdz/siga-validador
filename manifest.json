@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "SIGA – Validador de Despesas",
   "short_name": "Validador SIGA",
-  "version": "0.2.0",
-  "description": "Confere cada despesa do SIGA contra a nota fiscal anexada e baixa em lote o relatório da verificação do Conselho Fiscal das casas de oração.",
+  "version": "0.3.0",
+  "description": "Confere cada despesa do SIGA contra a nota fiscal anexada e baixa o relatório da verificação do Conselho Fiscal das casas de oração, com atalho para enviá-lo pelo WhatsApp.",
   "permissions": ["storage", "downloads", "scripting"],
   "host_permissions": [
     "https://siga.congregacao.org.br/*",

@@ -9,7 +9,8 @@ import { createVerificationApi } from '../infra/siga/verification-api.js';
 import { workMonth } from '../infra/siga/parsers.js';
 import { createSefazClient } from '../infra/sefaz/client.js';
 import { createConfigStorage } from '../infra/storage/config.js';
-import { createReportSelectionStorage } from '../infra/storage/report-selection.js';
+import { createReportPreferences } from '../infra/storage/report-preferences.js';
+import { currentUser } from '../infra/siga/user.js';
 import { saveViaExtension } from '../infra/downloads.js';
 import { imagesFromFile } from '../infra/pdf/images.js';
 import { readQr } from '../infra/qr/reader.js';
@@ -28,7 +29,9 @@ initContent({
   report: {
     ui: createReportPanel(),
     api: createVerificationApi(),
-    selection: createReportSelectionStorage(),
+    user: () => currentUser(),
+    preferences: (user) => createReportPreferences({ userKey: () => user.key }),
     save: saveViaExtension,
+    openUrl: (url) => window.open(url, '_blank', 'noopener'),
   },
 });

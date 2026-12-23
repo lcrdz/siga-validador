@@ -1,6 +1,7 @@
 // Fiscal council report side panel: choose the competence and the prayer
 // houses, then follow each download. Same look as the validator panel.
 import { establishmentId, establishmentLabel, folderName, sortEstablishments } from '../domain/fiscal-report.js';
+import { formatPhone, normalizePhone, MESSAGE_FIELDS } from '../domain/whatsapp.js';
 import { esc } from '../infra/text.js';
 import { ICONS } from './icons.js';
 
@@ -20,6 +21,11 @@ const BADGE = {
 };
 const DONE = new Set(['ok', 'none', 'error']);
 
+/** WhatsApp status → [tone, text] */
+const WHATSAPP_LABEL = {
+  opened: ['pending', 'Conversa aberta no WhatsApp: anexe o PDF e envie'],
+};
+
 const normalize = (s) =>
   s
     .normalize('NFD')
@@ -35,6 +41,7 @@ function markup() {
           <p class="sub">PDF da verificação mensal</p>
           <button class="x" type="button" title="Fechar" aria-label="Fechar">×</button>
         </header>
+        <div class="report-body">
         <section class="report-form">
           <label class="field">
             <span class="field-head">Competência</span>
@@ -49,12 +56,20 @@ function markup() {
             <input class="search" type="search" placeholder="Buscar casa de oração" aria-label="Buscar casa de oração" disabled>
             <ul class="houses" aria-label="Casas de oração"></ul>
           </div>
+          <details class="config message-config">
+            <summary title="Mensagem que vai escrita na conversa">${ICONS.chat}<span>Mensagem do WhatsApp</span></summary>
+            <div class="fields">
+              <label>Mensagem escrita na conversa de cada casa <textarea class="message" rows="8"></textarea></label>
+              <small>Use ${MESSAGE_FIELDS.join(', ')} para preencher com os dados de cada casa.</small>
+            </div>
+          </details>
         </section>
         <div class="progress" hidden><div class="bar"><span></span></div><small></small></div>
         <div class="summary" hidden></div>
         <div class="table-wrap">
           <ul class="results" hidden></ul>
           <p class="empty">Carregando competências e casas de oração…</p>
+        </div>
         </div>
         <footer>
           <button class="primary run" type="button" disabled>${ICONS.download}<span>Baixar relatórios</span></button>
@@ -74,6 +89,12 @@ export function createReportPanel() {
   /** @type {Map<number, ReportProgress>} */
   let progress = new Map();
   let running = false;
+  /** @type {Map<number, string>} establishment code → phone */
+  let phones = new Map();
+  /** @type {Map<number, { status: string, message?: string }>} */
+  const whatsapp = new Map();
+  /** Row whose phone is being edited. @type {number | null} */
+  let editingPhone = null;
   let state = /** @type {'idle' | 'loading' | 'ready'} */ ('idle');
   let handlers;
 
@@ -83,10 +104,22 @@ export function createReportPanel() {
    * @param {() => void} deps.load  loads competences and prayer houses (first opening)
    * @param {() => void} deps.run
    * @param {(codes: number[]) => void} [deps.onSelectionChange]
+   * @param {(code: number, phone: string) => void} [deps.onPhoneChange]
+   * @param {(message: string) => void} [deps.onMessageChange]
+   * @param {(codes: number[]) => void} [deps.openWhatsapp]
    * @param {(open: boolean) => void} [deps.onToggle]
    */
-  function mount({ container, load, run, onSelectionChange = () => {}, onToggle = () => {} }) {
-    handlers = { load, run, onSelectionChange, onToggle };
+  function mount({
+    container,
+    load,
+    run,
+    onSelectionChange = () => {},
+    onPhoneChange = () => {},
+    onMessageChange = () => {},
+    openWhatsapp = () => {},
+    onToggle = () => {},
+  }) {
+    handlers = { load, run, onSelectionChange, onPhoneChange, onMessageChange, openWhatsapp, onToggle };
     container.insertAdjacentHTML('beforeend', markup());
     root = container.lastElementChild;
     const q = (s) => root.querySelector(s);
@@ -106,6 +139,8 @@ export function createReportPanel() {
       empty: q('.empty'),
       destination: q('.destination'),
       run: q('.run'),
+      sub: q('.sub'),
+      message: q('.message'),
     };
 
     el.close.addEventListener('click', close);
@@ -123,8 +158,21 @@ export function createReportPanel() {
       renderCount();
       renderFooter();
     });
+    el.message.addEventListener('change', () => handlers.onMessageChange(el.message.value.trim()));
+    el.results.addEventListener('click', onResultsClick);
+    el.results.addEventListener('submit', onPhoneSubmit);
+    el.results.addEventListener('input', (e) => {
+      const input = /** @type {HTMLInputElement} */ (e.target);
+      if (!input.classList.contains('phone-input')) return;
+      input.setCustomValidity('');
+      input.classList.remove('invalid');
+    });
     root.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') close();
+      if (e.key !== 'Escape') return;
+      if (editingPhone != null) {
+        editingPhone = null;
+        renderResults();
+      } else close();
     });
   }
 
@@ -151,9 +199,15 @@ export function createReportPanel() {
    * @param {Establishment[]} options.establishments
    * @param {number[]} options.selected
    * @param {string} [options.competence]  code selected at first
+   * @param {Record<string, string>} [options.phones]
+   * @param {string} [options.message]
+   * @param {string} [options.userName]
    */
   function setOptions(options) {
     state = 'ready';
+    phones = new Map(Object.entries(options.phones ?? {}).map(([k, v]) => [Number(k), v]));
+    el.message.value = options.message ?? '';
+    el.sub.textContent = options.userName ? `Preferências de ${options.userName}` : 'PDF da verificação mensal';
     competences = options.competences;
     const known = new Set(options.establishments.map((e) => e.code));
     selected = new Set(options.selected.filter((c) => known.has(c)));
@@ -183,7 +237,7 @@ export function createReportPanel() {
 
   /** @param {boolean} enabled */
   function setFormEnabled(enabled) {
-    for (const field of [el.competence, el.search, el.toggleAll]) field.disabled = !enabled;
+    for (const field of [el.competence, el.search, el.toggleAll, el.message]) field.disabled = !enabled;
     for (const box of el.houses.querySelectorAll('input')) box.disabled = !enabled;
     el.run.disabled = !enabled || !selected.size || !el.competence.value;
   }
@@ -255,6 +309,8 @@ export function createReportPanel() {
   /** @param {Establishment[]} list */
   function start(list) {
     running = true;
+    whatsapp.clear();
+    editingPhone = null;
     progress = new Map(list.map((e) => [e.code, { code: e.code, status: 'pending' }]));
     setFormEnabled(false);
     el.run.querySelector('span').textContent = 'Baixando…';
@@ -297,11 +353,94 @@ export function createReportPanel() {
                 : `<small>${esc(establishmentId(e?.name ?? ''))}</small>`;
         return `
           <li data-code="${p.code}">
-            <div class="info"><span>${esc(establishmentLabel(e?.name ?? String(p.code)))}</span>${detail}</div>
+            <div class="info"><span>${esc(establishmentLabel(e?.name ?? String(p.code)))}</span>${detail}${whatsappLine(p.code)}</div>
+            ${p.status === 'ok' ? whatsappActions(p.code) : ''}
             <span class="status ${badge}">${label}</span>
           </li>`;
       })
       .join('');
+    if (editingPhone != null)
+      /** @type {HTMLInputElement | null} */ (el.results.querySelector('.phone-input'))?.focus();
+  }
+
+  /** @param {number} code */
+  function whatsappLine(code) {
+    const w = whatsapp.get(code);
+    if (!w) return '';
+    const [tone, text] = WHATSAPP_LABEL[w.status] ?? ['muted', w.status];
+    return `<small class="wa-status ${tone}">${esc(text)}${w.message ? `: ${esc(w.message)}` : ''}</small>`;
+  }
+
+  /** @param {number} code */
+  function whatsappActions(code) {
+    if (editingPhone === code) {
+      return `
+        <form class="phone-edit" data-code="${code}">
+          <input class="phone-input" type="tel" inputmode="tel" placeholder="(11) 91234-5678" aria-label="WhatsApp" value="${esc(formatPhone(phones.get(code) ?? ''))}">
+          <button type="submit" class="icon" title="Salvar número" aria-label="Salvar">${ICONS.check}</button>
+          <button type="button" class="icon" data-action="cancel-phone" title="Cancelar" aria-label="Cancelar">${ICONS.close}</button>
+        </form>`;
+    }
+    const phone = phones.get(code);
+    if (!phone) {
+      return `<div class="wa"><button type="button" class="link" data-action="edit-phone" data-code="${code}">+ WhatsApp</button></div>`;
+    }
+    return `
+      <div class="wa">
+        <button type="button" class="phone" data-action="edit-phone" data-code="${code}" title="Alterar número">${esc(formatPhone(phone))}</button>
+        <button type="button" class="icon send" data-action="send" data-code="${code}" title="Abrir a conversa no WhatsApp" aria-label="Abrir no WhatsApp">${ICONS.chat}</button>
+      </div>`;
+  }
+
+  /** @param {MouseEvent} e */
+  function onResultsClick(e) {
+    const button = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (e.target).closest('button[data-action]')
+    );
+    if (!button) return;
+    const code = Number(button.dataset.code);
+    switch (button.dataset.action) {
+      case 'edit-phone':
+        editingPhone = code;
+        renderResults();
+        break;
+      case 'cancel-phone':
+        editingPhone = null;
+        renderResults();
+        break;
+      case 'send':
+        handlers.openWhatsapp([code]);
+        break;
+    }
+  }
+
+  /** @param {SubmitEvent} e */
+  function onPhoneSubmit(e) {
+    e.preventDefault();
+    const form = /** @type {HTMLFormElement} */ (e.target);
+    const code = Number(form.dataset.code);
+    const input = /** @type {HTMLInputElement} */ (form.querySelector('.phone-input'));
+    const typed = input.value.trim();
+    const phone = normalizePhone(typed);
+    if (typed && !phone) {
+      input.setCustomValidity('Número inválido. Use DDD + número, ex.: (11) 91234-5678.');
+      input.reportValidity?.();
+      input.classList.add('invalid');
+      return;
+    }
+    if (phone) phones.set(code, phone);
+    else phones.delete(code);
+    editingPhone = null;
+    handlers.onPhoneChange(code, phone);
+    renderResults();
+  }
+
+  /**
+   * @param {{ code: number, status: keyof typeof WHATSAPP_LABEL, message?: string }} update
+   */
+  function whatsappStatus({ code, status, message }) {
+    whatsapp.set(code, { status, message });
+    renderResults();
   }
 
   /** @param {ReportSummary} summary */
@@ -342,6 +481,7 @@ export function createReportPanel() {
     setOptions,
     loadFailed,
     readSelection,
+    whatsappStatus,
     start,
     record,
     finish,

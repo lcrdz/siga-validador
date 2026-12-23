@@ -24,8 +24,6 @@ export const FISCAL_REPORT = Object.freeze({
   REPORT_PATH: '/ver/VER00207.aspx',
   /** localStorage key where SIGA keeps the API token (shared with siga-front). */
   TOKEN_KEY: 'ccbsiga-token-api',
-  /** Prayer houses checked by default (SIGA establishment code). */
-  DEFAULT_ESTABLISHMENTS: Object.freeze([248653, 248642, 248628, 248643]),
   /** Verifications per page when listing (one per prayer house is the usual). */
   PAGE_SIZE: 50,
 });
