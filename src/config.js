@@ -28,6 +28,23 @@ export const FISCAL_REPORT = Object.freeze({
   PAGE_SIZE: 50,
 });
 
+export const FINDINGS = Object.freeze({
+  /** SIGA page that opens siga-front (with a fresh login) on the verification list. */
+  VERIFICATIONS_PAGE: 'https://siga.congregacao.org.br/SIS/Programa.aspx?programa=VER00201&f_inicio=S',
+  /** Path of the page above. */
+  VERIFICATIONS_ROUTE: /\/SIS\/Programa\.aspx$/i,
+  /** siga-front: verification list and the findings of one verification. */
+  LIST_ROUTE: /^\/ver\/ver002\/ver00201\/?$/i,
+  FORM_ROUTE: /^\/ver\/ver002\/ver00203\/(\d+)\/?$/i,
+  LIST_PATH: '/ver/ver002/ver00201',
+  /** @param {number} code */
+  formPath: (code) => `/ver/ver002/ver00203/${code}?visualizacao=false`,
+  /** A request to open a verification older than this is ignored. */
+  GO_TO_MAX_AGE_MS: 2 * 60 * 1000,
+  /** Element that hosts the helper card inside siga-front (Shadow DOM). */
+  HOST_ID: 'siga-validador-apontamentos',
+});
+
 export const VALIDATION = Object.freeze({
   /** Entries validated at the same time (SEFAZ queries still go one at a time). */
   CONCURRENCY: 4,

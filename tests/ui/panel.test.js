@@ -11,6 +11,8 @@ async function importContent({ navigate = vi.fn() } = {}) {
   vi.resetModules();
   const { createLauncher } = await import('../../src/ui/launcher.js');
   const { createPanel } = await import('../../src/ui/panel.js');
+  const { createFindingsPanel } = await import('../../src/ui/findings-panel.js');
+  const { createFindingsStorage } = await import('../../src/infra/storage/findings.js');
   const { createReportPanel } = await import('../../src/ui/report-panel.js');
   const { initContent } = await import('../../src/content/init.js');
   await initContent({
@@ -33,6 +35,7 @@ async function importContent({ navigate = vi.fn() } = {}) {
       save: async () => {},
       openUrl: () => {},
     },
+    findings: { ui: createFindingsPanel(), api: {}, storage: createFindingsStorage() },
     navigate,
   });
 }
@@ -168,6 +171,7 @@ describe('mounting', () => {
     q('.fab').click();
     expect(q('.fab').getAttribute('aria-expanded')).toBe('true');
     expect(qa('.fab-action').map((b) => b.textContent.trim())).toEqual([
+      'Lançar apontamentos',
       'Relatório do Conselho Fiscal',
       'Validar despesas',
     ]);

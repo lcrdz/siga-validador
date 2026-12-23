@@ -26,6 +26,8 @@ async function mount() {
   vi.resetModules();
   const { createLauncher } = await import('../../src/ui/launcher.js');
   const { createPanel } = await import('../../src/ui/panel.js');
+  const { createFindingsPanel } = await import('../../src/ui/findings-panel.js');
+  const { createFindingsStorage } = await import('../../src/infra/storage/findings.js');
   const { createReportPanel } = await import('../../src/ui/report-panel.js');
   const { initContent } = await import('../../src/content/init.js');
   await initContent({
@@ -48,6 +50,7 @@ async function mount() {
       save,
       openUrl,
     },
+    findings: { ui: createFindingsPanel(), api, storage: createFindingsStorage() },
     now: () => new Date(2026, 11, 8),
   });
 }

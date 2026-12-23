@@ -8,14 +8,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- **Lançar apontamentos**: painel que carrega os arquivos gerados pela skill de conferência (um por casa de oração), abre a verificação certa e preenche o formulário "Não conformidade" com a evidência anexada, um apontamento por vez. Quem salva é o usuário. Marca o que já está no SIGA para não lançar em dobro. Formato em `docs/APONTAMENTOS.md`.
+- Script `front.js` em `siga-front.congregacao.org.br` e permissão `unlimitedStorage` (as evidências ficam guardadas até o lançamento).
 - **WhatsApp no relatório do Conselho Fiscal**: número de WhatsApp por casa de oração e um ícone que abre o link oficial `wa.me` com a mensagem já escrita, para anexar o PDF e enviar. Mensagem padrão ("A paz de Deus! ...") editável no painel, com `{casa}`, `{competencia}` e `{codigo}`.
 - Preferências do relatório (casas marcadas, números e mensagem) salvas por usuário do SIGA.
-
-### Alterado
-
-- O relatório do Conselho Fiscal não vem mais com casas de oração pré-selecionadas.
-- O painel do relatório rola por inteiro, para caber a mensagem e os resultados.
-
 - **Relatório do Conselho Fiscal**: painel que baixa em lote o PDF da verificação do Conselho Fiscal das casas de oração escolhidas, para a competência escolhida, em `Downloads/Conselho Fiscal MM-AAAA/`. Lembra as casas marcadas (padrão: Vila Císper, Jardim Verônia, Jardim Keralux e Vila Sílvia) e mostra o andamento de cada uma.
 - Botão **Ferramentas** em todas as telas do SIGA, com as ações "Validar despesas" e "Relatório do Conselho Fiscal" empilhadas acima dele. "Validar despesas" fora da tela de despesas leva até ela e abre o painel.
 - Ao instalar ou atualizar, a extensão entra nas abas do SIGA já abertas: não é mais preciso recarregar a página.
@@ -34,6 +30,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- O relatório do Conselho Fiscal não vem mais com casas de oração pré-selecionadas.
+- O painel do relatório rola por inteiro, para caber a mensagem e os resultados.
 - Código em inglês (identificadores, arquivos, classes CSS, comentários e testes); a interface continua em português. A configuração e o cache da SEFAZ salvos pelas versões anteriores continuam sendo lidos.
 - `npm run package` passa a gerar o zip a partir de `dist/`.
 - Código formatado com Prettier (sem mudança de comportamento).

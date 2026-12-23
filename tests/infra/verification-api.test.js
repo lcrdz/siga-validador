@@ -43,6 +43,25 @@ describe('verification API', () => {
     expect(url.searchParams.get('status')).toBe('');
   });
 
+  it('lists every registered finding of a verification, page by page', async () => {
+    const row = (n) => ({
+      codigo: n,
+      codigoAuxiliarItemVerificacao: '4.3',
+      dataDocumento: '2026-11-21T00:00:00',
+      numeroDocumento: String(n),
+    });
+    const fetch = fakeFetch([
+      [/dados-tabela-apontamento\?paginaAtual=1&/, json({ dados: [row(1)], totalLinhas: 2 })],
+      [/dados-tabela-apontamento\?paginaAtual=2&/, json({ dados: [row(2)], totalLinhas: 2 })],
+    ]);
+    const api = createVerificationApi({ fetch, storage: storage(), origin });
+    expect(await api.listFindings(1033160)).toEqual([
+      { code: 1, item: '04.03', documentDate: '21/11/2026', documentNumber: '1' },
+      { code: 2, item: '04.03', documentDate: '21/11/2026', documentNumber: '2' },
+    ]);
+    expect(new URL(fetch.mock.calls[0][0]).searchParams.get('codigoVerificacao')).toBe('1033160');
+  });
+
   it('downloads the PDF with the session cookies', async () => {
     const pdf = new TextEncoder().encode('%PDF-1.4');
     const fetch = fakeFetch([[/VER00207\.aspx\?/, response(pdf, { type: 'application/pdf' })]]);
