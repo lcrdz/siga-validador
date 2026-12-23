@@ -1,6 +1,7 @@
 // Content script entry point: creates the real dependencies and mounts the UI.
 import { createLauncher } from '../ui/launcher.js';
 import { createPanel } from '../ui/panel.js';
+import { createFindingsPanel } from '../ui/findings-panel.js';
 import { createReportPanel } from '../ui/report-panel.js';
 import { initContent } from '../content/init.js';
 import { createValidator } from '../app/validate-entry.js';
@@ -11,11 +12,13 @@ import { createSefazClient } from '../infra/sefaz/client.js';
 import { createConfigStorage } from '../infra/storage/config.js';
 import { createReportPreferences } from '../infra/storage/report-preferences.js';
 import { currentUser } from '../infra/siga/user.js';
+import { createFindingsStorage } from '../infra/storage/findings.js';
 import { saveViaExtension } from '../infra/downloads.js';
 import { imagesFromFile } from '../infra/pdf/images.js';
 import { readQr } from '../infra/qr/reader.js';
 
 const siga = createSigaClient();
+const verificationApi = createVerificationApi();
 
 initContent({
   launcher: createLauncher(),
@@ -28,10 +31,15 @@ initContent({
   },
   report: {
     ui: createReportPanel(),
-    api: createVerificationApi(),
+    api: verificationApi,
     user: () => currentUser(),
     preferences: (user) => createReportPreferences({ userKey: () => user.key }),
     save: saveViaExtension,
     openUrl: (url) => window.open(url, '_blank', 'noopener'),
+  },
+  findings: {
+    ui: createFindingsPanel(),
+    api: verificationApi,
+    storage: createFindingsStorage(),
   },
 });

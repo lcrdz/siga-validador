@@ -22,7 +22,7 @@ Também avisa quando o CNPJ do emitente da nota é diferente do fornecedor cadas
 4. Abre a **consulta pública da SEFAZ-SP** apontada pelo QR Code e lê os dados oficiais da nota.
 5. Compara e mostra o resultado num painel lateral, destacando as linhas na grade do SIGA.
 
-Tudo é somente leitura: a extensão não altera nenhum lançamento. Ela usa a sessão do SIGA já aberta no navegador e não envia dados para nenhum outro lugar além do próprio SIGA, do armazenamento de anexos do SIGA (Azure Blob) e da SEFAZ-SP.
+Tudo na validação é somente leitura: a extensão não altera nenhum lançamento. Ela usa a sessão do SIGA já aberta no navegador e não envia dados para nenhum outro lugar além do próprio SIGA, do armazenamento de anexos do SIGA (Azure Blob) e da SEFAZ-SP.
 
 ## Botão do SIGA
 
@@ -30,6 +30,7 @@ Em qualquer tela do SIGA aparece o botão **Ferramentas** no canto inferior dire
 
 - **Validar despesas**: abre o painel do validador. Fora de **Tesouraria › Despesa › Consulta**, vai para essa tela e abre o painel lá.
 - **Relatório do Conselho Fiscal**: abre o painel do relatório.
+- **Lançar apontamentos**: abre o painel dos apontamentos.
 
 O ícone da extensão na barra do Chrome faz o mesmo: abre o validador na tela de despesas e o menu nas outras telas.
 
@@ -51,9 +52,22 @@ Casas marcadas, números e mensagem ficam salvos por usuário do SIGA (identific
 
 Como funciona: a tela de verificação do SIGA é um app separado (`siga-front`) que conversa com `siga-api.congregacao.org.br` usando o token que o próprio SIGA guarda no `localStorage` (`ccbsiga-token-api`). A extensão usa o mesmo token para listar competências (`listar-competencias`), casas (`lista-estabelecimentos`) e verificações (`dados-tabela`, `selecionar/{código}`), e baixa o PDF de `ver/VER00207.aspx` com a sessão aberta. Somente leitura. Se o Chrome estiver configurado para perguntar onde salvar cada arquivo, ele vai perguntar uma vez por PDF.
 
+## Lançar apontamentos
+
+Preenche o formulário **Não conformidade** da verificação do Conselho Fiscal com os apontamentos gerados pela skill de conferência. **A extensão nunca salva: quem revisa e clica em Salvar é você.**
+
+1. No SIGA, selecione o **Setor** (a tela de verificação não abre no estabelecimento da casa de oração).
+2. Em **Ferramentas › Lançar apontamentos**, clique em **Carregar arquivos** e escolha os arquivos, um por casa de oração. O painel localiza a verificação da competência e marca como **No SIGA** o que já foi lançado (mesmo item e mesmo documento).
+3. Clique em **Abrir e preencher**. A verificação abre com o primeiro apontamento preenchido, com a evidência anexada.
+4. Revise e clique em **Salvar e Novo** ou **Salvar e Fechar**. O próximo é preenchido em seguida. No fim, o cartão oferece a próxima casa de oração.
+
+O cartão ao lado do formulário mostra a evidência e o que conferir, e permite **Pular**, **Preencher de novo** ou **Parar**. Fechar o formulário sem salvar mantém o apontamento pendente. A verificação precisa já existir: a extensão não cria nem encerra verificações.
+
+Como funciona: a tela de verificação roda no `siga-front`, dentro de um iframe do SIGA. O script `front.js` roda nesse iframe, preenche os campos como uma pessoa faria e só avança quando vê o clique em Salvar e uma linha a mais na lista. Os arquivos carregados ficam no `chrome.storage` da extensão até você clicar em **Remover**. O formato está em [docs/APONTAMENTOS.md](docs/APONTAMENTOS.md).
+
 ## Setup para desenvolvimento
 
-O código fica em `src/`, em ES modules. O `npm run build` empacota (esbuild) os três pontos de entrada em scripts únicos e monta a extensão em `dist/`, que é a pasta carregada no Chrome. Fora o `jsqr` (embutido no bundle), as dependências do `package.json` são de desenvolvimento.
+O código fica em `src/`, em ES modules. O `npm run build` empacota (esbuild) os quatro pontos de entrada em scripts únicos e monta a extensão em `dist/`, que é a pasta carregada no Chrome. Fora o `jsqr` (embutido no bundle), as dependências do `package.json` são de desenvolvimento.
 
 ### Ambiente
 
@@ -156,6 +170,7 @@ CHANGELOG.md          histórico de versões
 KNOWN_ISSUES.md       limitações e problemas conhecidos
 ROADMAP.md            próximas evoluções planejadas
 docs/REFACTOR_PLAN.md plano de refatoração do código
+docs/APONTAMENTOS.md  formato do arquivo de apontamentos
 src/
   config.js           constantes: endereços, ritmo das consultas, validade do cache
   domain/             regras puras, sem DOM, rede ou chrome.*
@@ -167,9 +182,11 @@ src/
     result.js           status, mensagens e montagem do resultado
     errors.js           erros conhecidos e o status de cada um
     csv.js              exportação em CSV
+    findings.js         apontamentos: leitura do arquivo, situação e duplicidade
   infra/              acesso ao mundo externo
     siga/client.js      requisições ao SIGA (grade, detalhe, anexos, download)
     siga/parsers.js     leitura das páginas do SIGA
+    siga/finding-form.js formulário Não conformidade (preenche, nunca salva)
     sefaz/client.js     consulta com cache e escolha da SEFAZ pelo QR Code
     sefaz/sp.js         leitura da Consulta Resumida NFC-e da SEFAZ-SP
     pdf/images.js       imagens JPEG de PDFs escaneados
@@ -180,6 +197,8 @@ src/
   app/                casos de uso, com dependências recebidas por parâmetro
     validate-entry.js   detalhe → anexos → QR → SEFAZ → regras
     validate-batch.js   vários lançamentos com concorrência limitada
+    check-findings.js   localiza as verificações e marca o que já foi lançado
+    run-findings.js     preenche um apontamento por vez no siga-front
   content/init.js     monta o painel e liga os botões aos casos de uso
   ui/                 interface
     panel.js            painel lateral e visualizador da nota (renderização e eventos)
@@ -187,13 +206,15 @@ src/
     styles.js           CSS do painel (tokens --sv-*) e do destaque da grade
     icons.js            ícones SVG
     siga-grid.js        destaque das linhas na grade do SIGA
+    findings-panel.js   painel Lançar apontamentos
+    finding-card.js     cartão ao lado do formulário no siga-front
   background/         service worker
     index.js            roteador de mensagens e clique no ícone
     fetch.js            busca de URLs (SEFAZ e Azure Blob)
     sefaz-queue.js      uma consulta por vez, com intervalo
     sefaz-block.js      pausa depois de bloqueio
     firewall.js         reconhece bloqueio e desafio do firewall
-  entries/            pontos de entrada do build: content.js e bridge.js (ponte no contexto da página)
+  entries/            pontos de entrada do build: content.js, front.js (siga-front) e bridge.js (ponte no contexto da página)
 icons/
 tests/                testes (Vitest + jsdom) por camada, helpers e fixtures
 scripts/build.js      empacota com esbuild e monta a extensão em dist/
