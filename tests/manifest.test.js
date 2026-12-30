@@ -41,8 +41,16 @@ describe('manifest.json', () => {
     expect(main.world).toBeUndefined();
   });
 
+  it('runs the form filling inside the siga-front iframe', () => {
+    expect(manifest.content_scripts[2]).toMatchObject({
+      matches: ['https://siga-front.congregacao.org.br/*'],
+      js: ['front.js'],
+      all_frames: true,
+    });
+  });
+
   it('only requests access to the required domains', () => {
-    expect(manifest.permissions).toEqual(['storage', 'downloads', 'scripting']);
+    expect(manifest.permissions).toEqual(['storage', 'unlimitedStorage', 'downloads', 'scripting']);
     expect(manifest.host_permissions).toEqual([
       'https://siga.congregacao.org.br/*',
       'https://siga-api.congregacao.org.br/*',

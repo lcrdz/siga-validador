@@ -68,6 +68,7 @@ export const STYLES = `
   .fab-action:focus-visible, .fab:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 2px; }
   .fab-action:nth-last-child(2) { animation-delay: .03s; }
   .fab-action:nth-last-child(3) { animation-delay: .06s; }
+  .fab-action:nth-last-child(4) { animation-delay: .09s; }
   @keyframes sv-pop { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .fab-action { animation: none; } }
 
@@ -224,6 +225,22 @@ export const STYLES = `
   .results small.wa-status.manual { color: var(--sv-manual); }
   .results small.wa-status.divergent { color: var(--sv-divergent); }
 
+
+  /* findings of the fiscal council */
+  .panel.findings { width: min(520px, 100vw); }
+  .findings .load { display: grid; gap: 6px; padding: var(--sv-space-3) var(--sv-space-4) 0; justify-items: start; }
+  .findings .load p { margin: 0; color: var(--sv-muted); font-size: 12px; }
+  .findings .notice { margin: var(--sv-space-2) var(--sv-space-4) 0; padding: 6px 10px; border-radius: var(--sv-radius); background: var(--sv-divergent-bg); color: var(--sv-divergent); font-size: 12px; white-space: pre-line; }
+  .findings .house { border: 1px solid var(--sv-border); border-radius: var(--sv-radius); margin-bottom: var(--sv-space-3); }
+  .findings .house-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sv-space-2); padding: var(--sv-space-2) var(--sv-space-3); background: var(--sv-bg-2); }
+  .findings .house-head h2 { margin: 0; flex: 1; min-width: 160px; font-size: 13px; }
+  .findings .house-head h2 small { display: block; font-weight: 400; color: var(--sv-muted); font-size: 11px; }
+  .findings .house-head select { font: inherit; color: var(--sv-text); background: var(--sv-bg); border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: 4px 6px; }
+  .findings .house .note { margin: 0; padding: 6px var(--sv-space-3); color: var(--sv-manual); font-size: 12px; }
+  .findings .results { padding: 0 var(--sv-space-3); }
+  .findings .results li:last-child { border-bottom: 0; }
+  .findings .results .info small { white-space: normal; }
+  .findings .link { margin-left: 0; }
 
   /* invoice viewer */
   .viewer { position: fixed; inset: 0; z-index: 2147483002; background: rgba(10,14,20,.82); display: flex; flex-direction: column; }

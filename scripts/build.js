@@ -2,6 +2,7 @@
 //   - bundles (esbuild) the src/ entry points into single scripts:
 //       content.js     content script (panel and validation)
 //       bridge.js      bridge running in the page context (world MAIN)
+//       front.js       form filling inside siga-front (verification screen)
 //       background.js  service worker
 //   - copies manifest.json, icons/ and third-party licenses.
 //
@@ -19,6 +20,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const ENTRY_POINTS = {
   content: 'src/entries/content.js',
   bridge: 'src/entries/bridge.js',
+  front: 'src/entries/front.js',
   background: 'src/background/index.js',
 };
 export const STATIC_FILES = ['manifest.json', 'icons'];

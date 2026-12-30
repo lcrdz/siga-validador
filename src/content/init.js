@@ -1,13 +1,16 @@
 // Mounts the extension UI on every SIGA page: the launcher button, the
-// expense validator (on the expenses page) and the fiscal council report.
+// expense validator (on the expenses page), the fiscal council report and the
+// findings to register in the verification.
 // Dependencies come from outside (src/entries/content.js), which lets us test
 // the flows with SIGA, validation and downloads mocked.
-import { SIGA } from '../config.js';
+import { FINDINGS, SIGA } from '../config.js';
 import { MESSAGE } from '../infra/messages.js';
 import { validateBatch } from '../app/validate-batch.js';
+import { checkFindings } from '../app/check-findings.js';
 import { exportFiscalReports } from '../app/export-fiscal-reports.js';
 import { defaultCompetence, establishmentId, establishmentLabel } from '../domain/fiscal-report.js';
 import { DEFAULT_MESSAGE, renderMessage, titleCase, whatsappLink } from '../domain/whatsapp.js';
+import { mergeBatch, parseFindingsFile, pendingFindings } from '../domain/findings.js';
 import { ICONS } from '../ui/icons.js';
 
 /**
@@ -30,10 +33,18 @@ import { ICONS } from '../ui/icons.js';
  */
 
 /**
+ * @typedef {Object} FindingsDeps
+ * @property {import('../ui/findings-panel.js').FindingsPanel} ui
+ * @property {import('../infra/siga/verification-api.js').VerificationApi} api
+ * @property {import('../infra/storage/findings.js').FindingsStorage} storage
+ */
+
+/**
  * @param {Object} deps
  * @param {import('../ui/launcher.js').Launcher} deps.launcher
  * @param {ValidatorDeps} deps.validator
  * @param {ReportDeps} deps.report
+ * @param {FindingsDeps} deps.findings
  * @param {Location} [deps.local]
  * @param {(url: string) => void} [deps.navigate]
  * @param {Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>} [deps.session]
@@ -44,6 +55,7 @@ export async function initContent({
   launcher,
   validator,
   report,
+  findings,
   local = location,
   navigate = (url) => location.assign(url),
   session = sessionStorage,
@@ -98,6 +110,20 @@ export async function initContent({
     icon: ICONS.report,
     onSelect: () => report.ui.open(),
   });
+
+  // --- findings of the fiscal council ---
+  mountFindings(findings, onToggle(findings.ui), navigate, now, launcher.container);
+  panels.push(findings.ui);
+
+  launcher.addAction({
+    id: 'findings',
+    label: 'Lançar apontamentos',
+    icon: ICONS.findings,
+    onSelect: () => findings.ui.open(),
+  });
+
+  // The verification screen does not run in every SIGA establishment.
+  if (FINDINGS.VERIFICATIONS_ROUTE.test(local.pathname)) await warnIfUnavailable(findings);
 
   // Arrived from the "Validar despesas" action on another page.
   if (onExpensesPage && readFlag(session)) validator.ui.open();
@@ -277,4 +303,108 @@ function mountReport({ ui, api, preferences, user, save, openUrl }, onToggle, no
     openWhatsapp,
     onToggle,
   });
+}
+
+/**
+ * @param {FindingsDeps} deps
+ * @param {(open: boolean) => void} onToggle
+ * @param {(url: string) => void} navigate
+ * @param {() => Date} now
+ * @param {Element} container
+ */
+function mountFindings({ ui, api, storage }, onToggle, navigate, now, container) {
+  // Finds the verification of each prayer house and marks what is already in SIGA.
+  async function check() {
+    const batches = await storage.loadBatches();
+    ui.render(batches);
+    if (!batches.length) return;
+    ui.checking();
+    try {
+      const result = await checkFindings({ api, batches });
+      await storage.saveBatches(result.batches);
+      ui.render(result.batches, result.targets);
+    } catch (e) {
+      ui.fail(`Não consegui consultar as verificações: ${e.message}`);
+    }
+  }
+
+  /** @param {File[]} files */
+  async function load(files) {
+    let batches = await storage.loadBatches();
+    const errors = [];
+    for (const file of files) {
+      try {
+        batches = mergeBatch(batches, parseFindingsFile(await file.text()));
+      } catch (e) {
+        errors.push(`${file.name}: ${e.message}`);
+      }
+    }
+    try {
+      await storage.saveBatches(batches);
+    } catch (e) {
+      errors.push(`Não consegui guardar os apontamentos: ${e.message}`);
+    }
+    await check();
+    if (errors.length) ui.fail(errors.join('\n'));
+  }
+
+  /** @param {string} batchId */
+  async function remove(batchId) {
+    await storage.saveBatches((await storage.loadBatches()).filter((b) => b.id !== batchId));
+    const run = await storage.loadRun();
+    if (run?.batchId === batchId) await storage.saveRun(null);
+    await check();
+  }
+
+  /** Skipped findings go back to the queue. @param {string} batchId */
+  async function restore(batchId) {
+    const batches = (await storage.loadBatches()).map((b) =>
+      b.id === batchId
+        ? { ...b, findings: b.findings.map((f) => (f.status === 'skipped' ? { ...f, status: 'pending' } : f)) }
+        : b,
+    );
+    await storage.saveBatches(batches);
+    await check();
+  }
+
+  /**
+   * @param {string} batchId
+   * @param {Record<string, number>} chosen  verification of each prayer house
+   */
+  async function start(batchId, chosen) {
+    const pending = new Set((await storage.loadBatches()).filter((b) => pendingFindings(b).length).map((b) => b.id));
+    const verifications = Object.fromEntries(Object.entries(chosen).filter(([id]) => pending.has(id)));
+    if (!verifications[batchId]) return;
+    await storage.saveRun({
+      batchId,
+      verificationCode: verifications[batchId],
+      verifications,
+      goTo: now().getTime(),
+    });
+    navigate(FINDINGS.VERIFICATIONS_PAGE);
+  }
+
+  const guard =
+    (action) =>
+    (...args) =>
+      action(...args).catch((e) => ui.fail(`Algo deu errado: ${e.message}`));
+
+  ui.mount({
+    container,
+    check: guard(check),
+    load: guard(load),
+    remove: guard(remove),
+    restore: guard(restore),
+    start: guard(start),
+    onToggle,
+  });
+}
+
+/** @param {FindingsDeps} deps */
+async function warnIfUnavailable({ ui, storage }) {
+  const run = await storage.loadRun().catch(() => null);
+  if (run?.goTo == null || !/não pode ser executado neste estabelecimento/i.test(document.body.innerText)) return;
+  await storage.saveRun({ ...run, goTo: null });
+  await ui.open();
+  ui.fail('A verificação não abre no estabelecimento selecionado. Troque para o Setor no topo do SIGA e abra de novo.');
 }
