@@ -4,6 +4,7 @@ import { establishmentId, establishmentLabel, folderName, sortEstablishments } f
 import { formatPhone, normalizePhone, MESSAGE_FIELDS } from '../domain/whatsapp.js';
 import { esc } from '../infra/text.js';
 import { ICONS } from './icons.js';
+import { makeMinimizable } from './minimize.js';
 
 /** @typedef {import('../domain/fiscal-report.js').Competence} Competence */
 /** @typedef {import('../domain/fiscal-report.js').Establishment} Establishment */
@@ -79,7 +80,7 @@ function markup() {
 }
 
 export function createReportPanel() {
-  let root, el;
+  let root, el, size;
   /** @type {Competence[]} */
   let competences = [];
   /** @type {Establishment[]} */
@@ -142,6 +143,7 @@ export function createReportPanel() {
       sub: q('.sub'),
       message: q('.message'),
     };
+    size = makeMinimizable(el.panel);
 
     el.close.addEventListener('click', close);
     el.run.addEventListener('click', () => handlers.run());
@@ -178,6 +180,7 @@ export function createReportPanel() {
 
   function open() {
     el.panel.hidden = false;
+    size.set(false);
     handlers.onToggle(true);
     if (state === 'idle') {
       state = 'loading';

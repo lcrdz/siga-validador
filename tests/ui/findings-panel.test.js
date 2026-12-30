@@ -5,6 +5,7 @@ import { fakeChrome } from '../helpers/fakes.js';
 import { rawFile, rawFinding } from '../helpers/findings.js';
 import { createLauncher } from '../../src/ui/launcher.js';
 import { createPanel } from '../../src/ui/panel.js';
+import { createInspectionsPanel } from '../../src/ui/inspections-panel.js';
 import { createReportPanel } from '../../src/ui/report-panel.js';
 import { createFindingsPanel } from '../../src/ui/findings-panel.js';
 import { createFindingsStorage } from '../../src/infra/storage/findings.js';
@@ -19,6 +20,7 @@ async function mount() {
     launcher: createLauncher(),
     validator: { ui: createPanel(), siga: {}, validate: async () => ({}), config: {}, workMonth: () => '' },
     report: { ui: createReportPanel(), api, save: async () => {} },
+    inspections: { ui: createInspectionsPanel(), api: {}, screen: {}, links: {} },
     findings: { ui: createFindingsPanel(), api, storage },
     navigate,
     now: () => NOW,
@@ -132,5 +134,28 @@ describe('findings panel', () => {
     await mount();
     expect(q('.panel').hidden).toBe(false);
     expect(q('.notice').textContent).toContain('Troque para o Setor');
+  });
+
+  it('starts a pending verification when siga-front asks', async () => {
+    let status = 1;
+    api.getVerification = async (code) => ({
+      code,
+      status,
+      date: '2026-12-07T00:00:00',
+      establishmentName: 'BR 21-0256 - VILA CÍSPER',
+    });
+    api.startVerification = vi.fn(async () => void (status = 2));
+    await mount();
+    const ask = (request) =>
+      new Promise((resolve) => {
+        const msg = { type: 'ensureStarted', code: 1001, competence: '11/2026', ...request };
+        expect(globalThis.chrome._listeners.at(-1)(msg, {}, resolve)).toBe(true);
+      });
+    expect(await ask({ establishment: 'BR 21-0700 - VILA SÍLVIA' })).toMatchObject({ ok: false });
+    expect(api.startVerification).not.toHaveBeenCalled();
+    const establishment = 'BR 21-0256 - VILA CÍSPER';
+    expect(await ask({ establishment })).toEqual({ ok: true, payload: '07/12/2026' });
+    expect(await ask({ establishment })).toEqual({ ok: true, payload: '' });
+    expect(api.startVerification).toHaveBeenCalledOnce();
   });
 });

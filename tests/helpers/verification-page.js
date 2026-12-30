@@ -28,7 +28,9 @@ export function installVerificationPage({
     doc.querySelector('.count').textContent = `Mostrando de ${n ? 1 : 0} até ${n} de ${n} registros`;
   };
   renderCount();
-  setTimeout(() => (doc.querySelector('[name="localidade"]').value = establishment), loadDelayMs);
+  // Kept here: when it fires, the document may already belong to another test.
+  const place = doc.querySelector('[name="localidade"]');
+  setTimeout(() => (place.value = establishment), loadDelayMs);
 
   const select = (name, value = '') => `
     <ng-select formcontrolname="${name}" name="${name}">

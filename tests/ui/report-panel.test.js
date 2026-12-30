@@ -22,6 +22,8 @@ let preferences;
 let save;
 let openUrl;
 
+let inspectionApi;
+
 async function mount() {
   vi.resetModules();
   const { createLauncher } = await import('../../src/ui/launcher.js');
@@ -29,6 +31,7 @@ async function mount() {
   const { createFindingsPanel } = await import('../../src/ui/findings-panel.js');
   const { createFindingsStorage } = await import('../../src/infra/storage/findings.js');
   const { createReportPanel } = await import('../../src/ui/report-panel.js');
+  const { createInspectionsPanel } = await import('../../src/ui/inspections-panel.js');
   const { initContent } = await import('../../src/content/init.js');
   await initContent({
     launcher: createLauncher(),
@@ -50,6 +53,7 @@ async function mount() {
       save,
       openUrl,
     },
+    inspections: { ui: createInspectionsPanel(), api: inspectionApi, screen: {}, links: {} },
     findings: { ui: createFindingsPanel(), api, storage: createFindingsStorage() },
     now: () => new Date(2026, 11, 8),
   });
@@ -69,6 +73,7 @@ async function openReport() {
 }
 
 beforeEach(() => {
+  inspectionApi = {};
   document.getElementById('siga-validador')?.remove();
   document.body.innerHTML = '<div>SIGA</div>';
   history.replaceState({}, '', '/SIS/SIS99908.aspx');
@@ -278,5 +283,33 @@ describe('fiscal council report', () => {
     report('.message').value = 'Segue {casa}';
     report('.message').dispatchEvent(new Event('change'));
     expect(prefs.message).toBe('Segue {casa}');
+  });
+
+  it('lists only the prayer houses', async () => {
+    const extra = ['PIA - SETOR SALETE', 'SEC - SALETE', 'SET - SALETE - SP', 'BR 21-9001 - ARICANDUVA - GARAGEM'];
+    api.listEstablishments.mockResolvedValue([
+      ...extra.map((name, i) => ({ code: 900 + i, name, type: 1 })),
+      ...HOUSES,
+    ]);
+    inspectionApi = {
+      listCompetences: async () => [{ code: 'm11', label: '11/2026', year: 2026, month: 11 }],
+      listInspections: vi.fn(async () =>
+        HOUSES.map((h, i) => ({
+          code: i,
+          establishment: h.name,
+          type: 'Inspeção Semanal',
+          date: '01/11/2026',
+          status: 3,
+        })),
+      ),
+    };
+    await mount();
+    await openReport();
+    expect(inspectionApi.listInspections).toHaveBeenCalledWith('m11');
+    expect(
+      qa('.houses input')
+        .map((b) => Number(b.value))
+        .sort(),
+    ).toEqual(HOUSES.map((h) => h.code).sort());
   });
 });

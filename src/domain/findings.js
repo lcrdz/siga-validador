@@ -28,6 +28,7 @@ export const FINDINGS_VERSION = 1;
  * @property {string} reviewHint      what the user should double-check before saving
  * @property {Evidence | null} evidence
  * @property {FindingStatus} status
+ * @property {string} [source]        created by the extension itself; empty = from a file
  */
 
 /**
@@ -158,8 +159,9 @@ export function parseFindingsFile(text) {
 }
 
 /**
- * Adds a batch, replacing the one of the same prayer house and competence.
- * What was already saved or skipped keeps its status.
+ * Adds a batch, replacing the findings of the same source (file or extension)
+ * for the same prayer house and competence. What was already saved or skipped
+ * keeps its status.
  * @param {FindingsBatch[]} batches
  * @param {FindingsBatch} batch
  * @returns {FindingsBatch[]}
@@ -167,7 +169,15 @@ export function parseFindingsFile(text) {
 export function mergeBatch(batches, batch) {
   const previous = batches.find((b) => b.id === batch.id);
   const status = new Map(previous?.findings.map((f) => [f.id, f.status]));
-  const merged = { ...batch, findings: batch.findings.map((f) => ({ ...f, status: status.get(f.id) ?? f.status })) };
+  const sources = new Set(batch.findings.map((f) => f.source));
+  // An empty file still replaces what came from the previous one.
+  if (!batch.findings.length) sources.add(undefined);
+  const ids = new Set(batch.findings.map((f) => f.id));
+  const others = previous?.findings.filter((f) => !sources.has(f.source) && !ids.has(f.id)) ?? [];
+  const merged = {
+    ...batch,
+    findings: [...others, ...batch.findings.map((f) => ({ ...f, status: status.get(f.id) ?? f.status }))],
+  };
   return previous ? batches.map((b) => (b.id === batch.id ? merged : b)) : [...batches, merged];
 }
 

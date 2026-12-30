@@ -14,7 +14,7 @@ const FORM = '/ver/ver002/ver00203/1033160';
 const vila = () => parseFindingsFile(JSON.stringify(rawFile()));
 const silvia = () => parseFindingsFile(JSON.stringify(rawFile({ casa: 'BR 21-0700 - VILA SÍLVIA' })));
 
-let path, navigate, storage, runner;
+let path, navigate, ensureStarted, storage, runner;
 
 async function setup({ batches = [vila()], run = {} } = {}) {
   storage = createFindingsStorage();
@@ -33,9 +33,10 @@ async function setup({ batches = [vila()], run = {} } = {}) {
     ui,
     path: () => path,
     navigate,
+    ensureStarted,
     now: () => 1_000_000,
   });
-  ui.mount({ refill: runner.fillNext, mark: runner.mark, openBatch: runner.openBatch, finish: runner.finish });
+  ui.mount({ refill: runner.retry, mark: runner.mark, openBatch: runner.openBatch, finish: runner.finish });
 }
 
 const card = () => document.getElementById('siga-validador-apontamentos')?.shadowRoot.querySelector('.card');
@@ -67,6 +68,7 @@ beforeEach(() => {
   });
   path = FORM;
   navigate = vi.fn();
+  ensureStarted = vi.fn(async () => null);
 });
 afterEach(async () => {
   await runner?.finish();
@@ -85,6 +87,38 @@ describe('opening the verification', () => {
     await storage.saveRun({ ...(await storage.loadRun()), goTo: 1_000_000 - 10 * 60 * 1000 });
     await runner.onPage();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('starts a pending verification before opening it, and says so', async () => {
+    const order = [];
+    ensureStarted.mockImplementation(async () => (order.push('start'), '30/12/2026'));
+    navigate.mockImplementation(() => order.push('open'));
+    await setup({ run: { goTo: 1_000_000 } });
+    path = '/ver/ver002/ver00201';
+    await runner.onPage();
+    expect(order).toEqual(['start', 'open']);
+    expect(ensureStarted).toHaveBeenCalledWith({
+      code: 1033160,
+      establishment: 'BR 21-0256 - VILA CÍSPER',
+      competence: '11/2026',
+    });
+    installVerificationPage();
+    path = FORM;
+    runner.onPage();
+    await state('review');
+    expect(card().textContent).toContain('passou para "Em andamento", com início em 30/12/2026');
+  });
+
+  it('does not open the verification when it cannot be started, and lets the user try again', async () => {
+    ensureStarted.mockRejectedValueOnce(new Error('já está finalizada'));
+    await setup({ run: { goTo: 1_000_000 } });
+    path = '/ver/ver002/ver00201';
+    await runner.onPage();
+    await state('failed');
+    expect(card().textContent).toContain('já está finalizada');
+    expect(navigate).not.toHaveBeenCalled();
+    act('refill');
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());
   });
 
   it('stays out of the way without a run or in another verification', async () => {

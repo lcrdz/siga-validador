@@ -67,16 +67,19 @@ export function createFindingCard(doc = document) {
   }
 
   /** @param {import('../app/run-findings.js').RunnerView} view */
-  function show({ state, batch, finding, problems = [], next, message }) {
+  function show({ state, batch, finding, problems = [], next, message, notice }) {
     ensureHost();
     const total = batch.findings.length;
     const position = finding ? batch.findings.findIndex((f) => f.id === finding.id) + 1 : total;
     const title =
       state === 'done'
         ? `${establishmentLabel(batch.establishment)}: concluída`
-        : `Apontamento ${position} de ${total}: ${establishmentLabel(batch.establishment)}`;
+        : !finding
+          ? establishmentLabel(batch.establishment)
+          : `Apontamento ${position} de ${total}: ${establishmentLabel(batch.establishment)}`;
 
     const text = {
+      opening: 'Conferindo a situação da verificação…',
       filling: 'Preenchendo o formulário…',
       review: 'Revise os campos e salve no próprio SIGA. O próximo abre sozinho.',
       cancelled: 'O formulário foi fechado sem salvar.',
@@ -90,6 +93,7 @@ export function createFindingCard(doc = document) {
     const button = (action, label, main = false) =>
       `<button type="button" class="${main ? 'primary' : 'secondary'}" data-do="${action}">${esc(label)}</button>`;
     const buttons = {
+      opening: [],
       filling: [],
       review: [button('refill', 'Preencher de novo'), button('skip', 'Pular')],
       cancelled: [button('refill', 'Abrir de novo', true), button('skip', 'Pular')],
@@ -103,6 +107,7 @@ export function createFindingCard(doc = document) {
         <h1>${esc(title)}</h1>
         ${finding ? `<p class="muted">Lançto ${esc(finding.entry || '-')} · Item ${esc(finding.item || 'a escolher')} · Doc ${esc(finding.documentNumber || '-')}</p>` : ''}
         <p class="${state === 'failed' ? 'failure' : ''}">${esc(text)}</p>
+        ${notice ? `<p class="muted">${esc(notice)}</p>` : ''}
         ${checks.length ? `<ul>${checks.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
         ${image ? `<button type="button" class="thumb" title="Ampliar a evidência"><img alt="Evidência" src="data:${esc(image.type)};base64,${image.base64}"></button>` : ''}
         <div class="buttons">${buttons.join('')}${button('finish', state === 'done' ? 'Fechar' : 'Parar')}</div>

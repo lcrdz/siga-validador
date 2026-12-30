@@ -1,6 +1,6 @@
 // @ts-check
 // Who is logged in to SIGA, to keep the preferences of each user apart.
-import { FISCAL_REPORT } from '../../config.js';
+import { SIGA_API } from '../../config.js';
 
 const ID_CLAIMS = ['codigoUsuario', 'CodigoUsuario', 'idUsuario', 'nameid', 'sub', 'login', 'email', 'unique_name'];
 const NAME_CLAIMS = ['nome', 'Nome', 'name', 'unique_name', 'given_name'];
@@ -62,7 +62,7 @@ export function headerName(doc) {
 export function currentUser({ storage = () => globalThis.localStorage, doc = globalThis.document } = {}) {
   let claims = null;
   try {
-    claims = tokenClaims(storage().getItem(FISCAL_REPORT.TOKEN_KEY));
+    claims = tokenClaims(storage().getItem(SIGA_API.TOKEN_KEY));
   } catch {
     /* no localStorage */
   }

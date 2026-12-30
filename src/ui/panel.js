@@ -6,6 +6,7 @@ import { STATUS_LABEL } from '../domain/result.js';
 import { buildCsv, csvFileName } from '../domain/csv.js';
 import { esc } from '../infra/text.js';
 import { ICONS } from './icons.js';
+import { makeMinimizable } from './minimize.js';
 import * as stateFns from './state.js';
 import { injectGridStyle, markGrid, observeGrid } from './siga-grid.js';
 
@@ -92,7 +93,7 @@ function renderDetailRow(r, expanded) {
  */
 export function createPanel(doc = document) {
   const state = stateFns.createState();
-  let root, el;
+  let root, el, size;
   /** OK entries with the criteria expanded (survives re-renders). */
   const expandedRows = new Set();
   let onValidate, onRevalidateErrors, onSaveConfig, readWorkMonth, onToggle;
@@ -143,6 +144,7 @@ export function createPanel(doc = document) {
       viewerTitle: q('.viewer-title'),
       viewerClose: q('.viewer button'),
     };
+    size = makeMinimizable(el.panel);
 
     el.close.addEventListener('click', close);
     el.validate.addEventListener('click', () => onValidate());
@@ -183,6 +185,7 @@ export function createPanel(doc = document) {
     state.month = readWorkMonth();
     el.sub.textContent = state.month ? `Mês de trabalho ${state.month}` : 'Despesas carregadas nesta tela';
     el.panel.hidden = false;
+    size.set(false);
     onToggle(true);
   }
 

@@ -5,6 +5,7 @@ import { pendingFindings } from '../domain/findings.js';
 import { establishmentId, establishmentLabel } from '../domain/fiscal-report.js';
 import { esc } from '../infra/text.js';
 import { ICONS } from './icons.js';
+import { makeMinimizable } from './minimize.js';
 
 /** @typedef {import('../domain/findings.js').FindingsBatch} FindingsBatch */
 /** @typedef {import('../app/check-findings.js').BatchTarget} BatchTarget */
@@ -40,7 +41,7 @@ function markup() {
 }
 
 export function createFindingsPanel() {
-  let root, el, handlers;
+  let root, el, handlers, size;
 
   /**
    * @param {Object} deps
@@ -66,6 +67,7 @@ export function createFindingsPanel() {
       batches: q('.batches'),
       empty: q('.empty'),
     };
+    size = makeMinimizable(el.panel);
     el.close.addEventListener('click', close);
     el.pick.addEventListener('click', () => el.files.click());
     el.files.addEventListener('change', () => {
@@ -87,6 +89,7 @@ export function createFindingsPanel() {
 
   async function open() {
     el.panel.hidden = false;
+    size.set(false);
     handlers.onToggle(true);
     await handlers.check();
   }
