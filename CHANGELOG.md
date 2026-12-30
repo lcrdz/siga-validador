@@ -32,6 +32,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- O relatório do Conselho Fiscal lista só as casas de oração, uma vez cada (sem setor, PIA, secretaria, estacionamento, garagem etc.).
 - **Lançar apontamentos** passa a verificação de **Pendente** para **Em andamento** antes de abrir e preencher.
 - O relatório do Conselho Fiscal não vem mais com casas de oração pré-selecionadas.
 - O painel do relatório rola por inteiro, para caber a mensagem e os resultados.

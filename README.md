@@ -42,7 +42,7 @@ O ícone da extensão na barra do Chrome faz o mesmo: abre o validador na tela d
 Baixa de uma vez o PDF da **Verificação › Verificação Conselho Fiscal › Visualizar › Imprimir › PDF** de cada casa de oração escolhida.
 
 1. Escolha a **competência** (o padrão é o mês anterior). A verificação de uma competência é feita no mês seguinte: a de 10/2026 é a de novembro.
-2. Marque as **casas de oração** (busca por nome ou código). Nenhuma vem marcada de fábrica: a escolha fica salva para o usuário do SIGA que está logado e volta marcada nas próximas vezes.
+2. Marque as **casas de oração** (busca por nome ou código). Só aparecem casas de oração, uma vez cada: setor, PIA, secretaria, estacionamento, garagem e outros ficam de fora. Quem diz quais são é a lista de inspeções da manutenção preventiva do mês anterior. Nenhuma vem marcada de fábrica: a escolha fica salva para o usuário do SIGA que está logado e volta marcada nas próximas vezes.
 3. Clique em **Baixar relatórios**. Os PDFs vão para `Downloads/Conselho Fiscal MM-AAAA/`, um por casa (`VILA CÍSPER.pdf`...). Rodar de novo substitui os arquivos.
 
 ### WhatsApp
@@ -229,6 +229,7 @@ src/
     check-inspections.js situação das inspeções de todas as casas
     collect-evidence.js mostra e fotografa cada casa
     open-inspections.js filtra a casa escolhida na tela de inspeções
+    list-prayer-houses.js só as casas de oração entre os estabelecimentos
     ensure-started.js   passa a verificação pendente para Em andamento
     check-findings.js   localiza as verificações e marca o que já foi lançado
     run-findings.js     preenche um apontamento por vez no siga-front

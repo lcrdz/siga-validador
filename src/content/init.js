@@ -10,6 +10,7 @@ import { checkFindings } from '../app/check-findings.js';
 import { checkInspections } from '../app/check-inspections.js';
 import { collectEvidence } from '../app/collect-evidence.js';
 import { ensureStarted } from '../app/ensure-started.js';
+import { listPrayerHouses } from '../app/list-prayer-houses.js';
 import { exportFiscalReports } from '../app/export-fiscal-reports.js';
 import { defaultCompetence, establishmentId, establishmentLabel } from '../domain/fiscal-report.js';
 import { DEFAULT_MESSAGE, renderMessage, titleCase, whatsappLink } from '../domain/whatsapp.js';
@@ -115,7 +116,7 @@ export async function initContent({
   });
 
   // --- fiscal council report ---
-  mountReport(report, onToggle(report.ui), now, launcher.container);
+  mountReport(report, inspections.api, onToggle(report.ui), now, launcher.container);
   panels.push(report.ui);
 
   launcher.addAction({
@@ -240,11 +241,12 @@ async function mountValidator({ ui, siga, validate, config, workMonth }, onToggl
 
 /**
  * @param {ReportDeps} deps
+ * @param {import('../infra/siga/inspection-api.js').InspectionApi} inspections  tell which establishments are prayer houses
  * @param {(open: boolean) => void} onToggle
  * @param {() => Date} now
  * @param {Element} container
  */
-function mountReport({ ui, api, preferences, user, save, openUrl }, onToggle, now, container) {
+function mountReport({ ui, api, preferences, user, save, openUrl }, inspections, onToggle, now, container) {
   /** @type {import('../infra/storage/report-preferences.js').ReportPreferencesStorage | null} */
   let prefs = null;
   /** Message saved for the current user. */
@@ -259,9 +261,12 @@ function mountReport({ ui, api, preferences, user, save, openUrl }, onToggle, no
   async function load() {
     try {
       prefs = preferences(user());
+      const today = now();
+      const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const month = { year: lastMonth.getFullYear(), month: lastMonth.getMonth() + 1 };
       const [competences, establishments, saved] = await Promise.all([
         api.listCompetences(),
-        api.listEstablishments(),
+        listPrayerHouses({ api, inspections, month }),
         prefs.load(),
       ]);
       message = saved.message;

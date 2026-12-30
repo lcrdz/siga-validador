@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SIGA – Validador de Despesas",
   "short_name": "Validador SIGA",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Confere as despesas do SIGA contra as notas anexadas, baixa o relatório do Conselho Fiscal e preenche os apontamentos.",
   "permissions": ["storage", "unlimitedStorage", "downloads", "scripting"],
   "host_permissions": [
