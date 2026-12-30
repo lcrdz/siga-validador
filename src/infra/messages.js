@@ -9,6 +9,8 @@ export const MESSAGE = Object.freeze({
   OPEN_PANEL: 'openPanel',
   /** content → background: save a file in the Downloads folder. */
   DOWNLOAD: 'download',
+  /** siga-front → background → SIGA page of the same tab: start a verification still pending. */
+  ENSURE_STARTED: 'ensureStarted',
 });
 
 /** @typedef {'text' | 'base64'} FetchFormat */
@@ -96,4 +98,30 @@ export function fetchViaExtension(url, format = 'text', headers = {}) {
       resolve(r.payload);
     });
   });
+}
+
+/**
+ * @param {unknown} msg
+ * @returns {msg is { type: 'ensureStarted' } & import('../app/ensure-started.js').StartRequest}
+ */
+export function isEnsureStartedRequest(msg) {
+  const m = /** @type {any} */ (msg);
+  return (
+    m?.type === MESSAGE.ENSURE_STARTED &&
+    Number.isInteger(m.code) &&
+    typeof m.establishment === 'string' &&
+    typeof m.competence === 'string'
+  );
+}
+
+/**
+ * siga-front side: asks the SIGA page around it, which has the login for the
+ * API, to start the verification if it is still pending.
+ * @param {import('../app/ensure-started.js').StartRequest} request
+ * @returns {Promise<string | null>} start date (dd/mm/yyyy) when it was started now
+ */
+export async function ensureStartedViaPage(request) {
+  const r = await chrome.runtime.sendMessage({ type: MESSAGE.ENSURE_STARTED, ...request });
+  if (!r?.ok) throw new Error(r?.error || 'Não consegui conferir a situação da verificação.');
+  return r.payload || null;
 }

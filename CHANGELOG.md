@@ -8,6 +8,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- **Verificar inspeções**: painel que confere as inspeções semanais da manutenção preventiva de todas as casas de oração na competência, separa as que têm inspeção em aberto há mais de 7 dias e prepara o apontamento 23.01 em "Lançar apontamentos". Cada linha tem o link **Ver no SIGA**, que abre a tela de inspeções já filtrada na casa. A evidência é uma foto da tela inteira do computador, com o relógio.
+- Todos os painéis podem ser **minimizados** para uma barra no canto da tela.
 - **Lançar apontamentos**: painel que carrega os arquivos gerados pela skill de conferência (um por casa de oração), abre a verificação certa e preenche o formulário "Não conformidade" com a evidência anexada, um apontamento por vez. Quem salva é o usuário. Marca o que já está no SIGA para não lançar em dobro. Formato em `docs/APONTAMENTOS.md`.
 - Script `front.js` em `siga-front.congregacao.org.br` e permissão `unlimitedStorage` (as evidências ficam guardadas até o lançamento).
 - **WhatsApp no relatório do Conselho Fiscal**: número de WhatsApp por casa de oração e um ícone que abre o link oficial `wa.me` com a mensagem já escrita, para anexar o PDF e enviar. Mensagem padrão ("A paz de Deus! ...") editável no painel, com `{casa}`, `{competencia}` e `{codigo}`.
@@ -30,6 +32,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- **Lançar apontamentos** passa a verificação de **Pendente** para **Em andamento** antes de abrir e preencher.
 - O relatório do Conselho Fiscal não vem mais com casas de oração pré-selecionadas.
 - O painel do relatório rola por inteiro, para caber a mensagem e os resultados.
 - Código em inglês (identificadores, arquivos, classes CSS, comentários e testes); a interface continua em português. A configuração e o cache da SEFAZ salvos pelas versões anteriores continuam sendo lidos.

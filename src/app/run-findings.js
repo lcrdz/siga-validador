@@ -12,12 +12,13 @@ import { pendingFindings, withStatus } from '../domain/findings.js';
 /**
  * What the helper card shows.
  * @typedef {Object} RunnerView
- * @property {'filling' | 'review' | 'cancelled' | 'unconfirmed' | 'done' | 'failed'} state
+ * @property {'opening' | 'filling' | 'review' | 'cancelled' | 'unconfirmed' | 'done' | 'failed'} state
  * @property {FindingsBatch} [batch]
  * @property {Finding} [finding]
  * @property {string[]} [problems]
  * @property {FindingsBatch | null} [next]  next prayer house with pending findings
  * @property {string} [message]
+ * @property {string} [notice]  what the extension did, for the user to know
  */
 
 /**
@@ -27,11 +28,14 @@ import { pendingFindings, withStatus } from '../domain/findings.js';
  * @param {{ show: (view: RunnerView) => void, hide: () => void }} deps.ui
  * @param {() => string} deps.path
  * @param {(path: string) => void} deps.navigate
+ * @param {(request: import('./ensure-started.js').StartRequest) => Promise<string | null>} deps.ensureStarted  start date when started now
  * @param {() => number} [deps.now]
  */
-export function createFindingsRunner({ storage, form, ui, path, navigate, now = Date.now }) {
+export function createFindingsRunner({ storage, form, ui, path, navigate, ensureStarted, now = Date.now }) {
   /** @type {AbortController | null} */
   let current = null;
+  /** Verification the extension has just started. @type {{ code: number, date: string } | null} */
+  let started = null;
 
   async function load() {
     const run = await storage.loadRun();
@@ -51,12 +55,44 @@ export function createFindingsRunner({ storage, form, ui, path, navigate, now = 
     if (FINDINGS.LIST_ROUTE.test(path())) {
       const fresh = run.goTo != null && now() - run.goTo < FINDINGS.GO_TO_MAX_AGE_MS;
       ui.hide();
-      if (fresh && (await form.left())) navigate(FINDINGS.formPath(run.verificationCode));
+      if (fresh) await open(run, batch);
       return;
     }
     if (form.verificationOf(path()) !== run.verificationCode) return ui.hide();
     if (run.goTo != null) await storage.saveRun({ ...run, goTo: null });
     await fillNext();
+  }
+
+  /**
+   * From the list to the verification, starting it first if it is pending
+   * (the screen only reads the situation when it is created).
+   * @param {import('../infra/storage/findings.js').FindingsRun} run
+   * @param {FindingsBatch} batch
+   */
+  async function open(run, batch) {
+    const code = run.verificationCode;
+    const controller = new AbortController();
+    current = controller;
+    if (!(await form.left()) || controller.signal.aborted) return;
+    ui.show({ state: 'opening', batch });
+    try {
+      const { establishment, competence } = batch;
+      const date = await ensureStarted({ code, establishment, competence });
+      if (date) started = { code, date };
+      if (controller.signal.aborted || !FINDINGS.LIST_ROUTE.test(path())) return;
+      navigate(FINDINGS.formPath(code));
+    } catch (e) {
+      if (!controller.signal.aborted)
+        ui.show({ state: 'failed', batch, message: String(/** @type {Error} */ (e)?.message || e) });
+    }
+  }
+
+  /** "Tentar de novo": repeats the step that failed, on whichever screen it was. */
+  async function retry() {
+    if (!FINDINGS.LIST_ROUTE.test(path())) return fillNext();
+    const { run } = await load();
+    if (run) await storage.saveRun({ ...run, goTo: now() });
+    await onPage();
   }
 
   async function fillNext() {
@@ -80,7 +116,11 @@ export function createFindingsRunner({ storage, form, ui, path, navigate, now = 
         throw new Error(`Esta verificação é de ${name}, não de ${batch.establishment}. Nada foi preenchido.`);
       const problems = await form.fill(finding);
       if (signal.aborted) return;
-      ui.show({ state: 'review', batch, finding, problems });
+      const notice =
+        started?.code === run.verificationCode
+          ? `A verificação passou para "Em andamento", com início em ${started.date}.`
+          : undefined;
+      ui.show({ state: 'review', batch, finding, problems, notice });
       const outcome = await form.outcome(signal);
       if (outcome === 'aborted') return;
       if (outcome === 'saved') return await mark(finding.id, 'saved');
@@ -133,7 +173,7 @@ export function createFindingsRunner({ storage, form, ui, path, navigate, now = 
     current = null;
   }
 
-  return { onPage, fillNext, mark, openBatch, finish };
+  return { onPage, retry, fillNext, mark, openBatch, finish };
 }
 
 /** @typedef {ReturnType<typeof createFindingsRunner>} FindingsRunner */

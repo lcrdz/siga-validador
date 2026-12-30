@@ -27,6 +27,9 @@
  * @property {number | string} status
  */
 
+/** `status` of a verification in SIGA. */
+export const VERIFICATION_STATUS = Object.freeze({ PENDING: 1, IN_PROGRESS: 2, FINISHED: 3 });
+
 /** @typedef {'pending' | 'searching' | 'downloading' | 'ok' | 'none' | 'error'} ReportStatus */
 
 /**

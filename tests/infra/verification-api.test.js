@@ -62,6 +62,20 @@ describe('verification API', () => {
     expect(new URL(fetch.mock.calls[0][0]).searchParams.get('codigoVerificacao')).toBe('1033160');
   });
 
+  it('starts a verification like the SIGA dialog', async () => {
+    const fetch = fakeFetch([[/iniciar-verificacao/, response('')]]);
+    await createVerificationApi({ fetch, storage: storage(), origin }).startVerification(77, '2026-12-30T00:00:00');
+    const [address, options] = fetch.mock.calls[0];
+    const url = new URL(address);
+    expect(url.origin + url.pathname).toBe(`${API}iniciar-verificacao`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      codigoVerificacao: '77',
+      dataInicio: '2026-12-30T00:00:00',
+    });
+    expect(options.method).toBe('PUT');
+    expect(options.headers.Authorization).toBe('Bearer TOKEN');
+  });
+
   it('downloads the PDF with the session cookies', async () => {
     const pdf = new TextEncoder().encode('%PDF-1.4');
     const fetch = fakeFetch([[/VER00207\.aspx\?/, response(pdf, { type: 'application/pdf' })]]);

@@ -1,11 +1,12 @@
 // @ts-check
 // SIGA API behind the "Verificação Conselho Fiscal" screen (the siga-front app).
 // Uses the token SIGA itself keeps in localStorage and the open session for
-// the PDF. Read-only: no request changes data.
+// the PDF. Read-only, except for startVerification.
 import { FISCAL_REPORT } from '../../config.js';
 import { SigaApiSessionError } from '../../domain/errors.js';
 import { toRegisteredFinding } from '../../domain/findings.js';
 import { reportQuery, toCompetence, toEstablishment, toVerification } from '../../domain/fiscal-report.js';
+import { createSigaApiClient } from './api-client.js';
 
 /** @typedef {import('../../domain/fiscal-report.js').Competence} Competence */
 /** @typedef {import('../../domain/fiscal-report.js').Establishment} Establishment */
@@ -22,21 +23,7 @@ export function createVerificationApi({
   storage = () => globalThis.localStorage,
   origin = () => globalThis.location.origin,
 } = {}) {
-  function token() {
-    const value = storage().getItem(FISCAL_REPORT.TOKEN_KEY);
-    if (!value) throw new SigaApiSessionError();
-    return value;
-  }
-
-  /** @param {string} path */
-  async function get(path) {
-    const response = await request(FISCAL_REPORT.API_URL + path, {
-      headers: { Authorization: `Bearer ${token()}` },
-    });
-    if (response.status === 401 || response.status === 403) throw new SigaApiSessionError();
-    if (!response.ok) throw new Error(`O SIGA respondeu ${response.status} ao consultar ${path.split('?')[0]}.`);
-    return response.json();
-  }
+  const { get, put } = createSigaApiClient({ baseUrl: FISCAL_REPORT.API_URL, fetch: request, storage });
 
   /** @returns {Promise<Competence[]>} */
   async function listCompetences() {
@@ -80,6 +67,14 @@ export function createVerificationApi({
   async function getVerification(code) {
     return toVerification(await get(`selecionar/${code}`));
   }
+
+  /**
+   * "Opções › Iniciar Verificação": Pendente → Em andamento. Changes data in SIGA.
+   * @param {number} code
+   * @param {string} startDate  as SIGA returned it
+   */
+  const startVerification = (code, startDate) =>
+    put(`iniciar-verificacao?${new URLSearchParams({ codigoVerificacao: String(code), dataInicio: startDate })}`, {});
 
   /**
    * Findings already registered in a verification (same query as the screen).
@@ -126,7 +121,15 @@ export function createVerificationApi({
     return new Uint8Array(await response.arrayBuffer());
   }
 
-  return { listCompetences, listEstablishments, listVerifications, getVerification, listFindings, fetchReport };
+  return {
+    listCompetences,
+    listEstablishments,
+    listVerifications,
+    getVerification,
+    startVerification,
+    listFindings,
+    fetchReport,
+  };
 }
 
 /** @typedef {ReturnType<typeof createVerificationApi>} VerificationApi */

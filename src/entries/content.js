@@ -2,11 +2,15 @@
 import { createLauncher } from '../ui/launcher.js';
 import { createPanel } from '../ui/panel.js';
 import { createFindingsPanel } from '../ui/findings-panel.js';
+import { createInspectionsPanel } from '../ui/inspections-panel.js';
 import { createReportPanel } from '../ui/report-panel.js';
 import { initContent } from '../content/init.js';
 import { createValidator } from '../app/validate-entry.js';
 import { createSigaClient } from '../infra/siga/client.js';
 import { createVerificationApi } from '../infra/siga/verification-api.js';
+import { createInspectionApi } from '../infra/siga/inspection-api.js';
+import { createScreenCapture } from '../infra/screen-capture.js';
+import { createInspectionLinkStorage } from '../infra/storage/inspection-link.js';
 import { workMonth } from '../infra/siga/parsers.js';
 import { createSefazClient } from '../infra/sefaz/client.js';
 import { createConfigStorage } from '../infra/storage/config.js';
@@ -36,6 +40,12 @@ initContent({
     preferences: (user) => createReportPreferences({ userKey: () => user.key }),
     save: saveViaExtension,
     openUrl: (url) => window.open(url, '_blank', 'noopener'),
+  },
+  inspections: {
+    ui: createInspectionsPanel(),
+    api: createInspectionApi(),
+    screen: createScreenCapture(),
+    links: createInspectionLinkStorage(),
   },
   findings: {
     ui: createFindingsPanel(),

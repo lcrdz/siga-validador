@@ -5,14 +5,10 @@
 import { FINDINGS } from '../../config.js';
 import { normalizeItem } from '../../domain/findings.js';
 import { base64ToBytes } from '../bytes.js';
+import { chooseOption, createWaitFor, label, sleep } from './ng-select.js';
 
 /** @typedef {import('../../domain/findings.js').Finding} Finding */
 /** @typedef {'saved' | 'unconfirmed' | 'cancelled' | 'aborted'} FormOutcome */
-
-/** @param {number} ms */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-/** @param {Element | null | undefined} el */
-const label = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
 /**
  * @param {Object} [deps]
@@ -22,21 +18,7 @@ const label = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
  * @param {number} [deps.pollMs]
  */
 export function createFindingForm({ doc = document, timeoutMs = 20000, confirmTimeoutMs = 10000, pollMs = 150 } = {}) {
-  /**
-   * @template T
-   * @param {() => T} read
-   * @param {number} [limit]
-   * @returns {Promise<T | null>} null on timeout
-   */
-  async function waitFor(read, limit = timeoutMs) {
-    const end = Date.now() + limit;
-    for (;;) {
-      const value = read();
-      if (value) return value;
-      if (Date.now() >= end) return null;
-      await sleep(pollMs);
-    }
-  }
+  const waitFor = createWaitFor({ timeoutMs, pollMs });
 
   const modal = () => /** @type {HTMLElement | null} */ (doc.querySelector('ngb-modal-window app-ver00204'));
   /** @param {string} name */
@@ -113,31 +95,11 @@ export function createFindingForm({ doc = document, timeoutMs = 20000, confirmTi
   }
 
   /**
-   * Picks an option of an ng-select.
    * @param {string} name
    * @param {(text: string) => boolean} matches
-   * @returns {Promise<boolean>}
    */
-  async function choose(name, matches) {
-    const select = modal()?.querySelector(`ng-select[formcontrolname="${name}"]`);
-    if (!select) return false;
-    /** @param {string} selector */
-    const press = (selector) =>
-      select.querySelector(selector)?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    if (!doc.querySelector('ng-dropdown-panel')) press('.ng-select-container');
-    const option = await waitFor(
-      () =>
-        /** @type {HTMLElement | undefined} */ (
-          [...doc.querySelectorAll('ng-dropdown-panel .ng-option')].find((o) => matches(label(o)))
-        ),
-    );
-    if (!option) {
-      press('.ng-arrow-wrapper'); // closes the list
-      return false;
-    }
-    option.click();
-    return !!(await waitFor(() => matches(label(select.querySelector('.ng-value-label'))), 2000));
-  }
+  const choose = (name, matches) =>
+    chooseOption(modal()?.querySelector(`ng-select[formcontrolname="${name}"]`), matches, { doc, waitFor });
 
   /** @param {import('../../domain/findings.js').Evidence} evidence */
   async function attach(evidence) {

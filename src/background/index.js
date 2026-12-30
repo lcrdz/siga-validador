@@ -1,12 +1,20 @@
 // Service worker: routes fetch requests from the content script and handles clicks
 // on the extension icon.
 import { SIGA } from '../config.js';
-import { MESSAGE, isFetchRequest, isDownloadRequest, blockedResponse, errorResponse } from '../infra/messages.js';
+import {
+  MESSAGE,
+  isEnsureStartedRequest,
+  isFetchRequest,
+  isDownloadRequest,
+  blockedResponse,
+  errorResponse,
+} from '../infra/messages.js';
 import { createSefazBlock, blockMessage } from './sefaz-block.js';
 import { createSefazQueue } from './sefaz-queue.js';
 import { createFetcher, isAllowed, isSefaz } from './fetch.js';
 import { createDownloader } from './downloads.js';
 import { injectIntoOpenTabs } from './inject.js';
+import { forwardToPage } from './forward.js';
 
 const block = createSefazBlock();
 const queue = createSefazQueue();
@@ -25,9 +33,16 @@ function fetchFromSefaz(req) {
   );
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (isDownloadRequest(msg)) {
     download(msg)
+      .then(respond)
+      .catch((e) => respond(errorResponse(String(e?.message || e))));
+    return true; // async response
+  }
+
+  if (isEnsureStartedRequest(msg)) {
+    forwardToPage(msg, sender)
       .then(respond)
       .catch((e) => respond(errorResponse(String(e?.message || e))));
     return true; // async response

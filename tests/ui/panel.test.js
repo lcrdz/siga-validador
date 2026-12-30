@@ -14,6 +14,7 @@ async function importContent({ navigate = vi.fn() } = {}) {
   const { createFindingsPanel } = await import('../../src/ui/findings-panel.js');
   const { createFindingsStorage } = await import('../../src/infra/storage/findings.js');
   const { createReportPanel } = await import('../../src/ui/report-panel.js');
+  const { createInspectionsPanel } = await import('../../src/ui/inspections-panel.js');
   const { initContent } = await import('../../src/content/init.js');
   await initContent({
     launcher: createLauncher(),
@@ -35,6 +36,7 @@ async function importContent({ navigate = vi.fn() } = {}) {
       save: async () => {},
       openUrl: () => {},
     },
+    inspections: { ui: createInspectionsPanel(), api: {}, screen: {}, links: {} },
     findings: { ui: createFindingsPanel(), api: {}, storage: createFindingsStorage() },
     navigate,
   });
@@ -172,6 +174,7 @@ describe('mounting', () => {
     expect(q('.fab').getAttribute('aria-expanded')).toBe('true');
     expect(qa('.fab-action').map((b) => b.textContent.trim())).toEqual([
       'Lançar apontamentos',
+      'Verificar inspeções',
       'Relatório do Conselho Fiscal',
       'Validar despesas',
     ]);

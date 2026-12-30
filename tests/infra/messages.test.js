@@ -56,6 +56,11 @@ describe('protocol', () => {
     expect(okResponse('d')).toEqual({ ok: true, payload: 'd' });
     expect(errorResponse('e')).toEqual({ ok: false, error: 'e' });
     expect(blockedResponse('b')).toEqual({ ok: false, blocked: true, error: 'b' });
-    expect(MESSAGE).toEqual({ FETCH: 'fetch', OPEN_PANEL: 'openPanel', DOWNLOAD: 'download' });
+    expect(MESSAGE).toEqual({
+      FETCH: 'fetch',
+      OPEN_PANEL: 'openPanel',
+      DOWNLOAD: 'download',
+      ENSURE_STARTED: 'ensureStarted',
+    });
   });
 });

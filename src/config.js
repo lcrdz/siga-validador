@@ -17,13 +17,35 @@ export const SIGA = Object.freeze({
   OPEN_VALIDATOR_KEY: 'siga-validador:open-validator',
 });
 
+export const SIGA_API = Object.freeze({
+  /** localStorage key where SIGA keeps the API token (shared with siga-front). */
+  TOKEN_KEY: 'ccbsiga-token-api',
+});
+
+export const INSPECTIONS = Object.freeze({
+  /** SIGA API used by the "Manut Preventiva › Inspeção" screen (siga-front). */
+  API_URL: 'https://siga-api.congregacao.org.br/api/mnt/mnt002/',
+  /** A month has about 5 to 7 inspections per prayer house. */
+  PAGE_SIZE: 100,
+  /** SIGA page that opens siga-front on the inspections. */
+  PAGE: 'https://siga.congregacao.org.br/SIS/Programa.aspx?programa=MNT00201&f_inicio=S',
+  /** Query of the page above. */
+  PAGE_QUERY: /[?&]programa=MNT00201(&|$)/i,
+  /** How long to wait for siga-front to show a prayer house. */
+  SHOW_TIMEOUT_MS: 40000,
+  /** siga-front: the inspections screen. */
+  LIST_ROUTE: /^\/mnt\/mnt002\/mnt00201\/?$/i,
+  /** A request to open a prayer house older than this is ignored. */
+  LINK_MAX_AGE_MS: 2 * 60 * 1000,
+  /** sessionStorage: brings the panel back after going to the inspections screen. */
+  RESUME_KEY: 'siga-validador:inspections',
+});
+
 export const FISCAL_REPORT = Object.freeze({
   /** SIGA API used by the "Verificação Conselho Fiscal" screen (siga-front). */
   API_URL: 'https://siga-api.congregacao.org.br/api/ver/ver002/',
   /** Page that generates the PDF of "Visualizar - Verificação › Imprimir › PDF". */
   REPORT_PATH: '/ver/VER00207.aspx',
-  /** localStorage key where SIGA keeps the API token (shared with siga-front). */
-  TOKEN_KEY: 'ccbsiga-token-api',
   /** Verifications per page when listing (one per prayer house is the usual). */
   PAGE_SIZE: 50,
 });
@@ -39,6 +61,8 @@ export const FINDINGS = Object.freeze({
   LIST_PATH: '/ver/ver002/ver00201',
   /** @param {number} code */
   formPath: (code) => `/ver/ver002/ver00203/${code}?visualizacao=false`,
+  /** Origin of siga-front. */
+  FRONT_ORIGIN: 'https://siga-front.congregacao.org.br',
   /** A request to open a verification older than this is ignored. */
   GO_TO_MAX_AGE_MS: 2 * 60 * 1000,
   /** Element that hosts the helper card inside siga-front (Shadow DOM). */
